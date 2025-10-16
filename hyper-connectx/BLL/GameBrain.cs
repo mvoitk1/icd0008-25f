@@ -30,7 +30,7 @@ public class GameBrain
             }
         }
         return false; // veerg täis
-    }
+    } 
 
     public bool CheckWin()
     {
