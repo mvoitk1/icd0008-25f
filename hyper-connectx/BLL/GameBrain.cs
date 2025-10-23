@@ -29,8 +29,8 @@ public class GameBrain
                 return true;
             }
         }
-        return false; // veerg täis
-    } 
+        return false;
+    }
 
     public bool CheckWin()
     {
@@ -44,10 +44,10 @@ public class GameBrain
             var color = _gameBoard[y, x];
             if (color == EBoardState.Empty) continue;
 
-            if (CheckDir(x, y, 1, 0, color, k)) return true; // →
-            if (CheckDir(x, y, 0, 1, color, k)) return true; // ↑
-            if (CheckDir(x, y, 1, 1, color, k)) return true; // ↗
-            if (CheckDir(x, y, 1, -1, color, k)) return true; // ↘
+            if (CheckDir(x, y, 1, 0, color, k)) return true;
+            if (CheckDir(x, y, 0, 1, color, k)) return true;
+            if (CheckDir(x, y, 1, 1, color, k)) return true;
+            if (CheckDir(x, y, 1, -1, color, k)) return true;
         }
         return false;
     }
@@ -63,5 +63,52 @@ public class GameBrain
                 return false;
         }
         return true;
+    }
+
+    public GameState ToGameState(string name = "Save")
+    {
+        int h = Config.BoardHeight;
+        int w = Config.BoardWidth;
+        var board = new int[h][];
+        for (int y = 0; y < h; y++)
+        {
+            board[y] = new int[w];
+            for (int x = 0; x < w; x++)
+                board[y][x] = (int)_gameBoard[y, x];
+        }
+
+        return new GameState
+        {
+            Name = name,
+            Player1Name = Player1Name,
+            Player2Name = Player2Name,
+            NextMoveByBlue = NextMoveByBlue,
+            Board = board,
+            BoardWidth = Config.BoardWidth,
+            BoardHeight = Config.BoardHeight,
+            WinCondition = Config.WinCondition
+        };
+    }
+
+    public static GameBrain FromGameState(GameState state)
+    {
+        var cfg = new GameConfiguration
+        {
+            BoardWidth = state.BoardWidth,
+            BoardHeight = state.BoardHeight,
+            WinCondition = state.WinCondition,
+            Name = state.Name
+        };
+
+        var brain = new GameBrain(cfg, state.Player1Name, state.Player2Name)
+        {
+            NextMoveByBlue = state.NextMoveByBlue
+        };
+
+        for (int y = 0; y < state.BoardHeight; y++)
+        for (int x = 0; x < state.BoardWidth; x++)
+            brain.GetBoard()[y, x] = (EBoardState)state.Board[y][x];
+
+        return brain;
     }
 }

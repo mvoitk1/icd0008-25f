@@ -1,46 +1,53 @@
 using BLL;
 using ConsoleUi;
+using DAL;
 
 namespace ConsoleApp;
 
 public class GameController
 {
-    private readonly GameBrain _game;
+    private GameBrain _game;
 
-    public GameController()
+    public GameController(GameConfiguration config, string p1, string p2)
     {
-        var config = new GameConfiguration
-        {
-            BoardWidth = 7,
-            BoardHeight = 6,
-            WinCondition = 4
-        };
-
-        Console.Write("Sisesta mängija 1 nimi (sinine): ");
-        var p1 = Console.ReadLine() ?? "Player 1";
-        Console.Write("Sisesta mängija 2 nimi (punane): ");
-        var p2 = Console.ReadLine() ?? "Player 2";
-
         _game = new GameBrain(config, p1, p2);
+    }
+
+    public GameController(GameState state)
+    {
+        _game = GameBrain.FromGameState(state);
     }
 
     public void GameLoop()
     {
         bool gameOver = false;
+        var gameRepo = new GameRepositoryJson();
 
         while (!gameOver)
         {
             Console.Clear();
             Ui.DrawBoard(_game.GetBoard());
             Console.WriteLine(_game.NextMoveByBlue
-                ? $"{_game.Player1Name} (sinine, B) vali veerg (1-{_game.Config.BoardWidth}):"
-                : $"{_game.Player2Name} (punane, R) vali veerg (1-{_game.Config.BoardWidth}):");
+                ? $"{_game.Player1Name} (sinine, B) vali veerg (1-{_game.Config.BoardWidth}) või [S]alvesta, [Q]uit:"
+                : $"{_game.Player2Name} (punane, R) vali veerg (1-{_game.Config.BoardWidth}) või [S]alvesta, [Q]uit:");
 
-            if (!int.TryParse(Console.ReadLine(), out int col) || col < 1 || col > _game.Config.BoardWidth)
+            var input = Console.ReadLine()?.Trim().ToUpperInvariant();
+            if (input == "Q") break;
+
+            if (input == "S")
+            {
+                Console.Write("Salvestuse nimi: ");
+                var name = Console.ReadLine() ?? "Save";
+                gameRepo.Save(_game.ToGameState(name));
+                Console.WriteLine("✅ Mäng salvestatud!");
+                Console.ReadKey();
+                continue;
+            }
+
+            if (!int.TryParse(input, out int col) || col < 1 || col > _game.Config.BoardWidth)
                 continue;
 
-            bool valid = _game.MakeMove(col - 1);
-            if (!valid) continue;
+            if (!_game.MakeMove(col - 1)) continue;
 
             if (_game.CheckWin())
             {
@@ -53,7 +60,7 @@ public class GameController
             }
         }
 
-        Console.WriteLine("\nMäng läbi! Vajuta suvalist klahvi, et väljuda.");
+        Console.WriteLine("\nMäng läbi!");
         Console.ReadKey();
     }
 }

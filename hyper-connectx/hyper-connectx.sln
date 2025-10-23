@@ -13,6 +13,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BLL", "BLL\BLL.csproj", "{C
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ConsoleUi", "ConsoleUi\ConsoleUi.csproj", "{F9C99E85-9341-449E-A939-6CFFACEEC2E8}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DAL", "DAL\DAL.csproj", "{80A1A36D-DA76-45A1-84B4-638BD78F5743}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -35,5 +37,9 @@ Global
 		{F9C99E85-9341-449E-A939-6CFFACEEC2E8}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{F9C99E85-9341-449E-A939-6CFFACEEC2E8}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{F9C99E85-9341-449E-A939-6CFFACEEC2E8}.Release|Any CPU.Build.0 = Release|Any CPU
+		{80A1A36D-DA76-45A1-84B4-638BD78F5743}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{80A1A36D-DA76-45A1-84B4-638BD78F5743}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{80A1A36D-DA76-45A1-84B4-638BD78F5743}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{80A1A36D-DA76-45A1-84B4-638BD78F5743}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

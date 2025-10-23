@@ -6,26 +6,26 @@ public static class Ui
 {
     public static void DrawBoard(EBoardState[,] board)
     {
-        int height = board.GetLength(0);
-        int width = board.GetLength(1);
+        int h = board.GetLength(0);
+        int w = board.GetLength(1);
 
         Console.WriteLine();
-        for (int y = height - 1; y >= 0; y--)
+        for (int y = h - 1; y >= 0; y--)
         {
             Console.Write("│");
-            for (int x = 0; x < width; x++)
+            for (int x = 0; x < w; x++)
             {
-                char cell = board[y, x] switch
+                char c = board[y, x] switch
                 {
                     EBoardState.Blue => 'B',
                     EBoardState.Red => 'R',
                     _ => ' '
                 };
-                Console.Write($"{cell}│");
+                Console.Write($"{c}│");
             }
             Console.WriteLine();
         }
-        Console.WriteLine(" " + string.Join(" ", Enumerable.Range(1, width)));
+        Console.WriteLine(" " + string.Join(" ", Enumerable.Range(1, w)));
         Console.WriteLine();
     }
 }
