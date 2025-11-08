@@ -1,66 +1,88 @@
 using BLL;
 using ConsoleUi;
-using DAL;
 
 namespace ConsoleApp;
 
 public class GameController
 {
-    private GameBrain _game;
+    private readonly GameBrain _gameState;
 
-    public GameController(GameConfiguration config, string p1, string p2)
-    {
-        _game = new GameBrain(config, p1, p2);
-    }
+    public GameController()
+        : this(new GameConfiguration
+        {
+            Name = "Classic 6x7",
+            BoardWidth = 7,
+            BoardHeight = 6,
+            WinCondition = 4,
+            WrapAround = false
+        })
+    { }
 
-    public GameController(GameState state)
+    public GameController(GameConfiguration config)
     {
-        _game = GameBrain.FromGameState(state);
+        Console.Write("Sisesta mängija 1 nimi (sinine): ");
+        var p1 = Console.ReadLine() ?? "Player 1";
+        Console.Write("Sisesta mängija 2 nimi (punane): ");
+        var p2 = Console.ReadLine() ?? "Player 2";
+
+        _gameState = new GameBrain(config, p1, p2);
     }
 
     public void GameLoop()
     {
         bool gameOver = false;
-        var gameRepo = new GameRepositoryJson();
 
         while (!gameOver)
         {
             Console.Clear();
-            Ui.DrawBoard(_game.GetBoard());
-            Console.WriteLine(_game.NextMoveByBlue
-                ? $"{_game.Player1Name} (sinine, B) vali veerg (1-{_game.Config.BoardWidth}) või [S]alvesta, [Q]uit:"
-                : $"{_game.Player2Name} (punane, R) vali veerg (1-{_game.Config.BoardWidth}) või [S]alvesta, [Q]uit:");
+            Ui.DrawBoard(_gameState.GetBoard());
+            Console.WriteLine(_gameState.NextMoveByBlue
+                ? $"{_gameState.Player1Name} (sinine, S) vali veerg (1-{_gameState.GameConfiguration.BoardWidth}):"
+                : $"{_gameState.Player2Name} (punane, P) vali veerg (1-{_gameState.GameConfiguration.BoardWidth}):");
 
-            var input = Console.ReadLine()?.Trim().ToUpperInvariant();
-            if (input == "Q") break;
-
-            if (input == "S")
-            {
-                Console.Write("Salvestuse nimi: ");
-                var name = Console.ReadLine() ?? "Save";
-                gameRepo.Save(_game.ToGameState(name));
-                Console.WriteLine("✅ Mäng salvestatud!");
-                Console.ReadKey();
-                continue;
-            }
-
-            if (!int.TryParse(input, out int col) || col < 1 || col > _game.Config.BoardWidth)
+            if (!int.TryParse(Console.ReadLine(), out int col) || col < 1 || col > _gameState.GameConfiguration.BoardWidth)
                 continue;
 
-            if (!_game.MakeMove(col - 1)) continue;
+            var colIndex = col - 1;
 
-            if (_game.CheckWin())
+            var currentPlayerState = _gameState.NextMoveByBlue ? EBoardState.Blue : EBoardState.Red;
+
+            AnimateDrop(colIndex, currentPlayerState);
+
+            bool valid = _gameState.MakeMove(colIndex);
+            if (!valid) continue;
+
+            var winningCells = _gameState.CheckWin();
+            if (winningCells != null)
             {
-                Console.Clear();
-                Ui.DrawBoard(_game.GetBoard());
-                Console.WriteLine(_game.NextMoveByBlue
-                    ? $"{_game.Player2Name} (punane) võitis!"
-                    : $"{_game.Player1Name} (sinine) võitis!");
+                Ui.AnimateWin(_gameState.GetBoard(), winningCells);
+                Console.WriteLine(_gameState.NextMoveByBlue
+                    ? $"{_gameState.Player2Name} (punane) võitis!"
+                    : $"{_gameState.Player1Name} (sinine) võitis!");
                 gameOver = true;
             }
         }
 
-        Console.WriteLine("\nMäng läbi!");
+        Console.WriteLine("\nMäng läbi! Vajuta suvalist klahvi, et väljuda.");
         Console.ReadKey();
     }
+    
+    private void AnimateDrop(int col, EBoardState state)
+    {
+        var board = _gameState.GetBoard();
+        int height = _gameState.GameConfiguration.BoardHeight;
+
+        for (int row = height - 1; row >= 0; row--)
+        {
+            if (row < height - 1 && board[row + 1, col] != EBoardState.Empty)
+                break;
+
+            var tempBoard = (EBoardState[,])board.Clone();
+            tempBoard[row, col] = state;
+
+            Ui.DrawBoard(tempBoard);
+            Thread.Sleep(80);
+        }
+    }
+
 }

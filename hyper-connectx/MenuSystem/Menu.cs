@@ -9,12 +9,13 @@ public class Menu
 
     public void AddMenuItem(string key, string value, Func<string> methodToRun)
     {
-        if (MenuItems.ContainsKey(key))
+        var normKey = key.Trim().ToLower();
+        if (MenuItems.ContainsKey(normKey))
         {
             throw new ArgumentException($"Duplicate key: {key}");
         }
 
-        MenuItems[key] = new MenuItem() { Key = key, Value = value, MethodToRun = methodToRun };
+        MenuItems[key] = new MenuItem() { Key = normKey, Value = value, MethodToRun = methodToRun };
     }
 
     public Menu(String title, EMenuLevel level)
@@ -25,16 +26,10 @@ public class Menu
         switch (level)
         {
             case EMenuLevel.Root:
-                MenuItems["x"] = new MenuItem() { Key = "x", Value = "Exit" };
                 break;
             case EMenuLevel.First:
-                MenuItems["x"] = new MenuItem() { Key = "x", Value = "Exit" };
-                MenuItems["m"] = new MenuItem() { Key = "m", Value = "Return to main menu" };
                 break;
             case EMenuLevel.Deep:
-                MenuItems["b"] = new MenuItem() { Key = "b", Value = "back to previous menu" };
-                MenuItems["m"] = new MenuItem() { Key = "m", Value = "Return to main menu" };
-                MenuItems["x"] = new MenuItem() { Key = "x", Value = "Exit" };
                 break;
         }
     }
@@ -42,63 +37,51 @@ public class Menu
     public string Run()
     {
         Console.Clear();
-        var menuRunning = true;
-        var userChoice = "";
+        bool menuRunning = true;
+        string userChoice = "";
+
         do
         {
             DisplayMenu();
             Console.Write("Select an option: ");
+            var input = Console.ReadLine()?.Trim().ToLower();
 
-            var input = Console.ReadLine();
-            if (input == null)
+            if (string.IsNullOrEmpty(input))
             {
-                Console.WriteLine("Invalid input");
+                Console.WriteLine("Invalid input.");
                 continue;
             }
 
-            userChoice = input.Trim().ToLower();
+            userChoice = input;
 
-            if (userChoice == "x" || userChoice == "m" || userChoice == "b")
+            if (userChoice == "q")
             {
                 menuRunning = false;
+                break;
+            }
+
+            if (MenuItems.TryGetValue(userChoice, out var menuItem))
+            {
+                var result = menuItem.MethodToRun?.Invoke();
+                if (result == "q") menuRunning = false;
             }
             else
             {
-                if (MenuItems.ContainsKey(userChoice))
-                {
-                    var returnValueFromMethodToRun = MenuItems[userChoice].MethodToRun?.Invoke();
-
-                    if (returnValueFromMethodToRun == "x")
-                    {
-                        menuRunning = false;
-                        userChoice = "x";
-                    }
-                    else if (returnValueFromMethodToRun == "b" && Level == EMenuLevel.Root)
-                    {
-                        menuRunning = false;
-                        userChoice = "";
-                    }
-                    else if (returnValueFromMethodToRun == "m" && Level != EMenuLevel.Root)
-                    {
-                        menuRunning = false;
-                        userChoice = "m";
-                    }
-                }
-                else
-                {
-                    Console.WriteLine($"Invalid input: {userChoice}");
-                }
+                Console.WriteLine($"Invalid input: {userChoice}");
             }
 
             Console.WriteLine();
-        } while (menuRunning);
+        }
+        while (menuRunning);
 
         return userChoice;
     }
 
     public void DisplayMenu()
     {
+        Console.ForegroundColor = ConsoleColor.Yellow;
         Console.WriteLine(Title);
+        Console.ResetColor();
         Console.WriteLine("------------------");
         foreach (var item in MenuItems.Values)
         {

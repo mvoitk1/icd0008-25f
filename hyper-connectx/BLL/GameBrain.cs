@@ -3,24 +3,29 @@
 public class GameBrain
 {
     private readonly EBoardState[,] _gameBoard;
-    public GameConfiguration Config { get; }
+    public GameConfiguration GameConfiguration { get; }
     public string Player1Name { get; }
     public string Player2Name { get; }
-    public bool NextMoveByBlue { get; private set; } = true;
+    public bool NextMoveByBlue { get; set; } = true;
 
-    public GameBrain(GameConfiguration config, string player1Name, string player2Name)
+    public GameBrain(GameConfiguration configuration, string player1Name, string player2Name)
     {
-        Config = config;
+        GameConfiguration = configuration;
         Player1Name = player1Name;
         Player2Name = player2Name;
-        _gameBoard = new EBoardState[config.BoardHeight, config.BoardWidth];
+        _gameBoard = new EBoardState[configuration.BoardHeight, configuration.BoardWidth];
     }
 
-    public EBoardState[,] GetBoard() => _gameBoard;
+    public EBoardState[,] GetBoard()
+    {
+        var gameBoardCopy = new EBoardState[GameConfiguration.BoardHeight, GameConfiguration.BoardWidth];
+        Array.Copy(_gameBoard, gameBoardCopy, _gameBoard.Length);
+        return gameBoardCopy;
+    }
 
     public bool MakeMove(int column)
     {
-        for (int row = 0; row < Config.BoardHeight; row++)
+        for (int row = 0; row < GameConfiguration.BoardHeight; row++)
         {
             if (_gameBoard[row, column] == EBoardState.Empty)
             {
@@ -29,14 +34,14 @@ public class GameBrain
                 return true;
             }
         }
-        return false;
+        return false; // veerg täis
     }
 
-    public bool CheckWin()
+    public List<(int x, int y)>? CheckWin()
     {
-        int h = Config.BoardHeight;
-        int w = Config.BoardWidth;
-        int k = Config.WinCondition;
+        int h = GameConfiguration.BoardHeight;
+        int w = GameConfiguration.BoardWidth;
+        int k = GameConfiguration.WinCondition;
 
         for (int y = 0; y < h; y++)
         for (int x = 0; x < w; x++)
@@ -44,71 +49,62 @@ public class GameBrain
             var color = _gameBoard[y, x];
             if (color == EBoardState.Empty) continue;
 
-            if (CheckDir(x, y, 1, 0, color, k)) return true;
-            if (CheckDir(x, y, 0, 1, color, k)) return true;
-            if (CheckDir(x, y, 1, 1, color, k)) return true;
-            if (CheckDir(x, y, 1, -1, color, k)) return true;
+            // Kontrolli kõiki suundi
+            var directions = new (int dx, int dy)[] { (1, 0), (0, 1), (1, 1), (1, -1) };
+
+            foreach (var (dx, dy) in directions)
+            {
+                var winCoords = CheckDirWithCoords(x, y, dx, dy, color, k);
+                if (winCoords != null)
+                    return winCoords; // esimene leitud võit
+            }
         }
-        return false;
+        return null;
     }
 
     private bool CheckDir(int x, int y, int dx, int dy, EBoardState color, int k)
     {
         for (int i = 1; i < k; i++)
         {
-            int nx = x + dx * i, ny = y + dy * i;
-            if (nx < 0 || ny < 0 || nx >= Config.BoardWidth || ny >= Config.BoardHeight)
+            int nx = x + dx * i;
+            int ny = y + dy * i;
+
+            if (GameConfiguration.WrapAround)
+            {
+                nx = (nx + GameConfiguration.BoardWidth) % GameConfiguration.BoardWidth;
+            }
+
+            if (ny < 0 || ny >= GameConfiguration.BoardHeight)
                 return false;
+
             if (_gameBoard[ny, nx] != color)
                 return false;
         }
+
         return true;
     }
-
-    public GameState ToGameState(string name = "Save")
+    
+    private List<(int x, int y)>? CheckDirWithCoords(int x, int y, int dx, int dy, EBoardState color, int k)
     {
-        int h = Config.BoardHeight;
-        int w = Config.BoardWidth;
-        var board = new int[h][];
-        for (int y = 0; y < h; y++)
+        var coords = new List<(int x, int y)> { (x, y) };
+
+        for (int i = 1; i < k; i++)
         {
-            board[y] = new int[w];
-            for (int x = 0; x < w; x++)
-                board[y][x] = (int)_gameBoard[y, x];
+            int nx = x + dx * i;
+            int ny = y + dy * i;
+
+            if (GameConfiguration.WrapAround)
+                nx = (nx + GameConfiguration.BoardWidth) % GameConfiguration.BoardWidth;
+
+            if (ny < 0 || ny >= GameConfiguration.BoardHeight)
+                return null;
+
+            if (_gameBoard[ny, nx] != color)
+                return null;
+
+            coords.Add((nx, ny));
         }
 
-        return new GameState
-        {
-            Name = name,
-            Player1Name = Player1Name,
-            Player2Name = Player2Name,
-            NextMoveByBlue = NextMoveByBlue,
-            Board = board,
-            BoardWidth = Config.BoardWidth,
-            BoardHeight = Config.BoardHeight,
-            WinCondition = Config.WinCondition
-        };
-    }
-
-    public static GameBrain FromGameState(GameState state)
-    {
-        var cfg = new GameConfiguration
-        {
-            BoardWidth = state.BoardWidth,
-            BoardHeight = state.BoardHeight,
-            WinCondition = state.WinCondition,
-            Name = state.Name
-        };
-
-        var brain = new GameBrain(cfg, state.Player1Name, state.Player2Name)
-        {
-            NextMoveByBlue = state.NextMoveByBlue
-        };
-
-        for (int y = 0; y < state.BoardHeight; y++)
-        for (int x = 0; x < state.BoardWidth; x++)
-            brain.GetBoard()[y, x] = (EBoardState)state.Board[y][x];
-
-        return brain;
+        return coords;
     }
 }
