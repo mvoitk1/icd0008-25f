@@ -7,16 +7,16 @@ public static class FileSystemHelpers
     public static string GetConfigDirectory()
     {
         var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        var dir = Path.Combine(home, AppName, "configs");
-        Directory.CreateDirectory(dir);
-        return dir;
+        var finalDirectory = Path.Combine(home, AppName, "configs");
+        Directory.CreateDirectory(finalDirectory);
+        return finalDirectory;
     }
 
     public static string GetGameDirectory()
     {
         var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        var dir = Path.Combine(home, AppName, "savegames");
-        Directory.CreateDirectory(dir);
-        return dir;
+        var finalDirectory = Path.Combine(home, AppName, "savegames");
+        Directory.CreateDirectory(finalDirectory);
+        return finalDirectory;
     }
 }

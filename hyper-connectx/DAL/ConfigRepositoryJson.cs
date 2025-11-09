@@ -8,36 +8,44 @@ public class ConfigRepositoryJson : IRepository<GameConfiguration>
     public List<string> List()
     {
         var dir = FileSystemHelpers.GetConfigDirectory();
-        return Directory.EnumerateFiles(dir, "*.json")
-            .Select(Path.GetFileNameWithoutExtension)
-            .ToList();
+        var result = new List<string>();
+
+        foreach (var fullFileName in Directory.EnumerateFiles(dir))
+        {
+            var fileName = Path.GetFileName(fullFileName);
+            if (!fileName.EndsWith(".json")) continue;
+            result.Add(Path.GetFileNameWithoutExtension(fullFileName));
+        }
+        return result;
     }
 
     public string Save(GameConfiguration data)
     {
-        var dir = FileSystemHelpers.GetConfigDirectory();
+        var json = JsonSerializer.Serialize(data);
+
         var safeName = string.Join("_", data.Name.Split(Path.GetInvalidFileNameChars()));
-        var fileName = $"{safeName}_{data.BoardWidth}x{data.BoardHeight}_win{data.WinCondition}.json";
-        var fullPath = Path.Combine(dir, fileName);
-        var json = JsonSerializer.Serialize(data, new JsonSerializerOptions { WriteIndented = true });
-        File.WriteAllText(fullPath, json);
-        return Path.GetFileNameWithoutExtension(fileName);
+        var fileName = $"{safeName} - {data.BoardHeight}x{data.BoardWidth} - win: {data.WinCondition}" + ".json";
+        var fullFileName = FileSystemHelpers.GetConfigDirectory() + Path.DirectorySeparatorChar + fileName;
+        File.WriteAllText(fullFileName, json);
+
+        return fileName;
     }
 
     public GameConfiguration Load(string id)
     {
-        var path = Path.Combine(FileSystemHelpers.GetConfigDirectory(), id + ".json");
-        if (!File.Exists(path))
-            throw new FileNotFoundException($"Config file {id} not found!");
+        var jsonFilesName = FileSystemHelpers.GetConfigDirectory() + Path.DirectorySeparatorChar + id + ".json";
+        var jsonText = File.ReadAllText(jsonFilesName);
+        var conf = JsonSerializer.Deserialize<GameConfiguration>(jsonText);
 
-        var json = File.ReadAllText(path);
-        return JsonSerializer.Deserialize<GameConfiguration>(json)
-               ?? throw new InvalidOperationException($"Config file {id} is invalid or empty!");
+        return conf ?? throw new NullReferenceException($"Config file {jsonFilesName} doesn't exist");
     }
 
     public void Delete(string id)
     {
-        var path = Path.Combine(FileSystemHelpers.GetConfigDirectory(), id + ".json");
-        if (File.Exists(path)) File.Delete(path);
+        var jsonFilesName = FileSystemHelpers.GetConfigDirectory() + Path.DirectorySeparatorChar + id + ".json";
+        if (File.Exists(jsonFilesName))
+        {
+            File.Delete(jsonFilesName);
+        }
     }
 }

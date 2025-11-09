@@ -49,39 +49,16 @@ public class GameBrain
             var color = _gameBoard[y, x];
             if (color == EBoardState.Empty) continue;
 
-            // Kontrolli kõiki suundi
             var directions = new (int dx, int dy)[] { (1, 0), (0, 1), (1, 1), (1, -1) };
 
             foreach (var (dx, dy) in directions)
             {
                 var winCoords = CheckDirWithCoords(x, y, dx, dy, color, k);
                 if (winCoords != null)
-                    return winCoords; // esimene leitud võit
+                    return winCoords;
             }
         }
         return null;
-    }
-
-    private bool CheckDir(int x, int y, int dx, int dy, EBoardState color, int k)
-    {
-        for (int i = 1; i < k; i++)
-        {
-            int nx = x + dx * i;
-            int ny = y + dy * i;
-
-            if (GameConfiguration.WrapAround)
-            {
-                nx = (nx + GameConfiguration.BoardWidth) % GameConfiguration.BoardWidth;
-            }
-
-            if (ny < 0 || ny >= GameConfiguration.BoardHeight)
-                return false;
-
-            if (_gameBoard[ny, nx] != color)
-                return false;
-        }
-
-        return true;
     }
     
     private List<(int x, int y)>? CheckDirWithCoords(int x, int y, int dx, int dy, EBoardState color, int k)

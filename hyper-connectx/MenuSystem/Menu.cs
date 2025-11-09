@@ -26,8 +26,10 @@ public class Menu
         switch (level)
         {
             case EMenuLevel.Root:
+                // AddMenuItem("Q", "Välju programmist", () => "q");
                 break;
             case EMenuLevel.First:
+                // AddMenuItem("Q", "Välju programmist", () => "q");
                 break;
             case EMenuLevel.Deep:
                 break;
