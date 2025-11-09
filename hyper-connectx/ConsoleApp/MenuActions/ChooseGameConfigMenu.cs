@@ -7,7 +7,7 @@ namespace ConsoleApp.MenuActions;
 
 public class ChooseGameConfigMenu
 {
-    public static void Run()
+    public static string Run()
     {
         var chooseGameConfMenu = new Menu(title: "Vali mängukonfiguratsioon", EMenuLevel.First);
 
@@ -61,5 +61,6 @@ public class ChooseGameConfigMenu
         chooseGameConfMenu.AddMenuItem("Q", "Tagasi põhimenüüsse", () => "q");
         
         chooseGameConfMenu.Run();
+        return "";
     }
 }

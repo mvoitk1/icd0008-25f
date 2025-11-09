@@ -3,7 +3,7 @@ using BLL;
 
 namespace DAL;
 
-public class ConfigRepositoryJson : IRepository<GameConfiguration>
+public class ConfigRepositoryJson : IRepository<GameConfiguration, string>
 {
     public List<string> List()
     {

@@ -6,12 +6,12 @@ public class EditDeleteConfigsAction
 {
     public static string Run()
     {
-        var configRepo = new ConfigRepositoryJson();
-        var configs = configRepo.List();
+        var repo = new ConfigRepositoryJson();
+        var configs = repo.List();
 
         if (configs.Count == 0)
         {
-            Console.WriteLine("Salvestatud mänguvälju pole.");
+            Console.WriteLine("\nSalvestatud mänguvälju pole.");
             Console.WriteLine("Vajuta Enter, et naasta menüüsse...");
             Console.ReadLine();
             return "";
@@ -21,7 +21,7 @@ public class EditDeleteConfigsAction
         {
             Console.Clear();
             Console.ForegroundColor = ConsoleColor.Yellow;
-            Console.WriteLine("🎮 Salvestatud mänguväljad:");
+            Console.WriteLine("Salvestatud mänguväljad:");
             Console.ResetColor();
 
             for (int i = 0; i < configs.Count; i++)
@@ -29,70 +29,67 @@ public class EditDeleteConfigsAction
                 Console.WriteLine($"{i + 1}) {configs[i]}");
             }
 
-            Console.WriteLine("\nD) Kustuta mänguväli");
-            Console.WriteLine("E) Muuda mänguvälja nime");
-            Console.WriteLine("Q) Tagasi põhimenüüsse");
-            Console.Write("\nVali tegevus: ");
+            Console.WriteLine("\nValikud:");
+            Console.WriteLine("  D [number] – kustuta mänguväli");
+            Console.WriteLine("  E [number] – muuda mänguvälja nime");
+            Console.WriteLine("  Q – tagasi põhimenüüsse");
+            Console.Write("\nSisesta valik: ");
 
             var input = Console.ReadLine()?.Trim().ToLower();
-            if (input == "q") break;
+            if (string.IsNullOrEmpty(input)) continue;
+            if (input == "q") return "";
 
-            switch (input)
+            if (input.StartsWith("d "))
             {
-                case "d":
+                var parts = input.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                if (parts.Length == 2 && int.TryParse(parts[1], out int deleteIndex)
+                    && deleteIndex > 0 && deleteIndex <= configs.Count)
                 {
-                    Console.Write("Sisesta kustutatava mänguvälja number: ");
-                    if (int.TryParse(Console.ReadLine(), out int deleteIndex) &&
-                        deleteIndex > 0 && deleteIndex <= configs.Count)
-                    {
-                        var name = configs[deleteIndex - 1];
-                        configRepo.Delete(name);
-                        configs.RemoveAt(deleteIndex - 1);
-                        Console.WriteLine($"\nMänguväli '{name}' kustutatud!");
-                    }
-                    else
-                    {
-                        Console.WriteLine("Vigane number!");
-                    }
+                    var name = configs[deleteIndex - 1];
+                    repo.Delete(name);
+                    configs.RemoveAt(deleteIndex - 1);
+                    Console.WriteLine($"\nMänguväli '{name}' kustutatud!");
                     Thread.Sleep(1000);
-                    break;
+                    continue;
                 }
 
-                case "e":
-                {
-                    Console.Write("Sisesta muudetava mänguvälja number: ");
-                    if (int.TryParse(Console.ReadLine(), out int editIndex) &&
-                        editIndex > 0 && editIndex <= configs.Count)
-                    {
-                        var name = configs[editIndex - 1];
-                        var config = configRepo.Load(name);
-
-                        Console.WriteLine($"\nMuudad mänguvälja: {config.Name}");
-                        Console.Write("Sisesta uus nimi (Enter = jäta samaks): ");
-                        var newName = Console.ReadLine();
-                        if (!string.IsNullOrWhiteSpace(newName))
-                            config.Name = newName.Trim();
-
-                        configRepo.Save(config);
-                        configs[editIndex - 1] = config.Name;
-
-                        Console.WriteLine($"Mänguväli '{config.Name}' uuendatud!");
-                    }
-                    else
-                    {
-                        Console.WriteLine("Vigane number!");
-                    }
-                    Thread.Sleep(1000);
-                    break;
-                }
-
-                default:
-                    Console.WriteLine("Tundmatu valik, proovi uuesti.");
-                    Thread.Sleep(1000);
-                    break;
+                Console.WriteLine("Vigane sisestus! Näide: D 2");
+                Thread.Sleep(1000);
+                continue;
             }
-        }
 
-        return "";
+            if (input.StartsWith("e "))
+            {
+                var parts = input.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                if (parts.Length == 2 && int.TryParse(parts[1], out int editIndex)
+                    && editIndex > 0 && editIndex <= configs.Count)
+                {
+                    var oldFileName = configs[editIndex - 1];
+                    var config = repo.Load(oldFileName);
+
+                    Console.WriteLine($"\nMuudad mänguvälja: {config.Name}");
+                    Console.Write("Sisesta uus nimi (Enter = jäta samaks): ");
+                    var newName = Console.ReadLine();
+                    if (!string.IsNullOrWhiteSpace(newName))
+                        config.Name = newName.Trim();
+
+                    var newFileName = repo.Save(config);
+                    repo.Delete(oldFileName);
+
+                    configs[editIndex - 1] = Path.GetFileNameWithoutExtension(newFileName);
+
+                    Console.WriteLine($"Mänguväli '{config.Name}' uuendatud!");
+                    Thread.Sleep(1000);
+                    continue;
+                }
+
+                Console.WriteLine("Vigane sisestus! Näide: E 1");
+                Thread.Sleep(1000);
+                continue;
+            }
+
+            Console.WriteLine("Tundmatu valik! Kasuta D, E või Q.");
+            Thread.Sleep(1000);
+        }
     }
 }

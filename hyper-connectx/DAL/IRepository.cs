@@ -1,9 +1,9 @@
 ﻿namespace DAL;
 
-public interface IRepository<T>
+public interface IRepository<TData, TListItem>
 {
-    List<string> List();
-    string Save(T data);
-    T Load(string id);
+    List<TListItem> List();
+    string Save(TData data);
+    TData Load(string id);
     void Delete(string id);
 }

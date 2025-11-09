@@ -3,42 +3,96 @@ using BLL;
 
 namespace DAL;
 
-public class GameRepositoryJson : IRepository<GameState>
+public class GameRepositoryJson : IRepository<GameState, GameSummary>
 {
-    public List<string> List()
+    public List<GameSummary> List()
     {
-        var dir = FileSystemHelpers.GetGameDirectory();
-        return Directory.EnumerateFiles(dir, "*.json")
-            .Select(Path.GetFileNameWithoutExtension)
-            .ToList();
+        var inProgressDir = FileSystemHelpers.GetInProgressGameDirectory();
+        var finishedDir = FileSystemHelpers.GetFinishedGameDirectory();
+        var summaries = new List<GameSummary>();
+
+        summaries.AddRange(ReadSummariesFromDir(inProgressDir, GameStatus.InProgress));
+        summaries.AddRange(ReadSummariesFromDir(finishedDir, GameStatus.Finished));
+
+        return summaries;
     }
 
-    public string Save(GameState data)
+    private IEnumerable<GameSummary> ReadSummariesFromDir(string dir, GameStatus status)
     {
-        var dir = FileSystemHelpers.GetGameDirectory();
-        var safeName = string.Join("_", data.Name.Split(Path.GetInvalidFileNameChars()));
-        var fileName = $"{safeName}_{DateTime.Now:yyyyMMdd_HHmmss}.json";
-        var fullPath = Path.Combine(dir, fileName);
+        if (!Directory.Exists(dir)) yield break;
 
-        var json = JsonSerializer.Serialize(data, new JsonSerializerOptions { WriteIndented = true });
-        File.WriteAllText(fullPath, json);
-        return Path.GetFileNameWithoutExtension(fileName);
+        foreach (var fullFileName in Directory.EnumerateFiles(dir, "*.json"))
+        {
+            GameState? state = null;
+
+            try
+            {
+                var json = File.ReadAllText(fullFileName);
+                state = JsonSerializer.Deserialize<GameState>(json);
+            }
+            catch
+            {
+                // ignore corrupted or unreadable files
+            }
+
+            if (state == null) 
+                continue;
+
+            yield return new GameSummary
+            {
+                Id = state.Id,
+                Name = state.Name,
+                Player1 = state.Player1Name,
+                Player2 = state.Player2Name,
+                Status = status,
+                SavedAt = state.SavedAt
+            };
+        }
+    }
+
+    public string Save(GameState state)
+    {
+        var dir = state.Status == GameStatus.Finished
+            ? FileSystemHelpers.GetFinishedGameDirectory()
+            : FileSystemHelpers.GetInProgressGameDirectory();
+
+        var fileName = $"{state.Id}.json";
+        var path = Path.Combine(dir, fileName);
+
+        var json = JsonSerializer.Serialize(state, new JsonSerializerOptions { WriteIndented = true });
+        File.WriteAllText(path, json);
+
+        return state.Id;
     }
 
     public GameState Load(string id)
     {
-        var path = Path.Combine(FileSystemHelpers.GetGameDirectory(), id + ".json");
-        if (!File.Exists(path))
-            throw new FileNotFoundException($"Save file {id} not found!");
+        var file =
+            Directory.GetFiles(FileSystemHelpers.GetInProgressGameDirectory(), $"{id}.json").FirstOrDefault() ??
+            Directory.GetFiles(FileSystemHelpers.GetFinishedGameDirectory(), $"{id}.json").FirstOrDefault();
 
-        var json = File.ReadAllText(path);
+        if (file == null)
+            throw new FileNotFoundException($"Mängu ID: {id} ei leitud!");
+
+        var json = File.ReadAllText(file);
         return JsonSerializer.Deserialize<GameState>(json)
-               ?? throw new InvalidOperationException($"Save file {id} is invalid or empty!");
+               ?? throw new InvalidOperationException("Fail oli vigane!");
     }
 
     public void Delete(string id)
     {
-        var path = Path.Combine(FileSystemHelpers.GetGameDirectory(), id + ".json");
-        if (File.Exists(path)) File.Delete(path);
+        foreach (var dir in new[]
+                 {
+                     FileSystemHelpers.GetInProgressGameDirectory(),
+                     FileSystemHelpers.GetFinishedGameDirectory()
+                 })
+        {
+            var path = Path.Combine(dir, id + ".json");
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+                return;
+            }
+        }
     }
 }

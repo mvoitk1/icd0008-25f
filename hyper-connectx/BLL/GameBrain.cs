@@ -15,6 +15,36 @@ public class GameBrain
         Player2Name = player2Name;
         _gameBoard = new EBoardState[configuration.BoardHeight, configuration.BoardWidth];
     }
+    
+    public GameBrain(GameState savedState)
+    {
+        GameConfiguration = new GameConfiguration
+        {
+            Name = savedState.Name,
+            BoardWidth = savedState.BoardWidth,
+            BoardHeight = savedState.BoardHeight,
+            WinCondition = savedState.WinCondition,
+            WrapAround = savedState.WrapAround
+        };
+
+        Player1Name = savedState.Player1Name;
+        Player2Name = savedState.Player2Name;
+        NextMoveByBlue = savedState.NextMoveByBlue;
+
+        _gameBoard = new EBoardState[GameConfiguration.BoardHeight, GameConfiguration.BoardWidth];
+
+        for (int y = 0; y < GameConfiguration.BoardHeight; y++)
+        for (int x = 0; x < GameConfiguration.BoardWidth; x++)
+        {
+            var val = savedState.Board[y][x];
+            _gameBoard[y, x] = val switch
+            {
+                1 => EBoardState.Blue,
+                2 => EBoardState.Red,
+                _ => EBoardState.Empty
+            };
+        }
+    }
 
     public EBoardState[,] GetBoard()
     {
@@ -83,5 +113,14 @@ public class GameBrain
         }
 
         return coords;
+    }
+    
+    public void SetBoard(EBoardState[,] newBoard)
+    {
+        for (int y = 0; y < GameConfiguration.BoardHeight; y++)
+        for (int x = 0; x < GameConfiguration.BoardWidth; x++)
+        {
+            _gameBoard[y, x] = newBoard[y, x];
+        }
     }
 }
