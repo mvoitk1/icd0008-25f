@@ -7,11 +7,9 @@ namespace ConsoleApp.MenuActions;
 
 public class ChooseGameConfigMenu
 {
-    public static string Run()
+    public static string Run(IRepository<GameConfiguration, string> configRepo)
     {
         var chooseGameConfMenu = new Menu(title: "Vali mängukonfiguratsioon", EMenuLevel.First);
-
-        var configRepo = new ConfigRepositoryJson();
 
         chooseGameConfMenu.AddMenuItem("1", DefaultGameConfigs.Classic.Name, () =>
         {

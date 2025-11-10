@@ -5,10 +5,9 @@ namespace ConsoleApp.MenuActions;
 
 public class ResumePausedGameAction
 {
-    public static string Run()
+    public static string Run(IRepository<GameState, GameSummary> gameRepo)
     {
-        var repo = new GameRepositoryJson();
-        var saves = repo.List();
+        var saves = gameRepo.List();
 
         if (saves.Count == 0)
         {
@@ -48,7 +47,7 @@ public class ResumePausedGameAction
                 if (parts.Length == 2 && int.TryParse(parts[1], out int deleteIndex) && deleteIndex > 0 && deleteIndex <= saves.Count)
                 {
                     var toDelete = saves[deleteIndex - 1];
-                    repo.Delete(toDelete.Id);
+                    gameRepo.Delete(toDelete.Id);
                     saves.RemoveAt(deleteIndex - 1);
 
                     Console.WriteLine($"Mäng '{toDelete.Name}' kustutatud!");
@@ -61,11 +60,10 @@ public class ResumePausedGameAction
                 continue;
             }
 
-            // ▶️ Kui sisestati lihtsalt number
             if (int.TryParse(input, out int index) && index >= 1 && index <= saves.Count)
             {
                 var selected = saves[index - 1];
-                var gameState = repo.Load(selected.Id);
+                var gameState = gameRepo.Load(selected.Id);
 
                 var config = new GameConfiguration
                 {

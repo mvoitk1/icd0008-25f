@@ -1,13 +1,13 @@
+using BLL;
 using DAL;
 
 namespace ConsoleApp.MenuActions;
 
 public class EditDeleteConfigsAction
 {
-    public static string Run()
+    public static string Run(IRepository<GameConfiguration, string> configRepo)
     {
-        var repo = new ConfigRepositoryJson();
-        var configs = repo.List();
+        var configs = configRepo.List();
 
         if (configs.Count == 0)
         {
@@ -46,7 +46,7 @@ public class EditDeleteConfigsAction
                     && deleteIndex > 0 && deleteIndex <= configs.Count)
                 {
                     var name = configs[deleteIndex - 1];
-                    repo.Delete(name);
+                    configRepo.Delete(name);
                     configs.RemoveAt(deleteIndex - 1);
                     Console.WriteLine($"\nMänguväli '{name}' kustutatud!");
                     Thread.Sleep(1000);
@@ -65,7 +65,7 @@ public class EditDeleteConfigsAction
                     && editIndex > 0 && editIndex <= configs.Count)
                 {
                     var oldFileName = configs[editIndex - 1];
-                    var config = repo.Load(oldFileName);
+                    var config = configRepo.Load(oldFileName);
 
                     Console.WriteLine($"\nMuudad mänguvälja: {config.Name}");
                     Console.Write("Sisesta uus nimi (Enter = jäta samaks): ");
@@ -73,8 +73,8 @@ public class EditDeleteConfigsAction
                     if (!string.IsNullOrWhiteSpace(newName))
                         config.Name = newName.Trim();
 
-                    var newFileName = repo.Save(config);
-                    repo.Delete(oldFileName);
+                    var newFileName = configRepo.Save(config);
+                    configRepo.Delete(oldFileName);
 
                     configs[editIndex - 1] = Path.GetFileNameWithoutExtension(newFileName);
 

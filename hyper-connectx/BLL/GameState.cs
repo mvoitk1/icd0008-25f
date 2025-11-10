@@ -21,9 +21,8 @@ public class GameState
     public List<GameMove> Moves { get; set; } = new();
 }
 
-// See on väike abiklass ühe käigu jaoks
 public class GameMove
 {
-    public int Column { get; set; }          // mis veergu mängiti
-    public bool ByBlue { get; set; }         // kas sinine tegi käigu
+    public int Column { get; set; }
+    public bool ByBlue { get; set; }
 }

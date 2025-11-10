@@ -6,7 +6,7 @@ namespace ConsoleApp.MenuActions;
 
 public class NewConfigurationAction
 {
-    public static string Run()
+    public static string Run(IRepository<GameConfiguration, string> configRepo)
     {
         Console.WriteLine("\nMängulaua seadistamine...");
         var cols = InputHelper.AskInt("\nSisesta veergude arv: ", min: 3);
@@ -21,7 +21,6 @@ public class NewConfigurationAction
         Console.WriteLine($"- Võidutingimus: {win}");
         Console.WriteLine("\nSeaded salvestatud!\n");
 
-        var configRepo = new ConfigRepositoryJson();
         configRepo.Save(new GameConfiguration { Name = name, BoardWidth = cols, BoardHeight = rows, WinCondition = win, WrapAround = false });
 
         Console.WriteLine("Vajuta Enter, et naasta põhimenüüsse...");

@@ -6,10 +6,9 @@ namespace ConsoleApp.MenuActions;
 
 public class ViewFinishedGamesAction
 {
-    public static string Run()
+    public static string Run(IRepository<GameState, GameSummary> gameRepo)
     {
-        var repo = new GameRepositoryJson();
-        var games = repo.List().Where(g => g.Status == GameStatus.Finished).ToList();
+        var games = gameRepo.List().Where(g => g.Status == GameStatus.Finished).ToList();
 
         if (games.Count == 0)
         {
@@ -35,7 +34,7 @@ public class ViewFinishedGamesAction
         }
 
         var selected = games[index - 1];
-        var gameState = repo.Load(selected.Id);
+        var gameState = gameRepo.Load(selected.Id);
 
         Console.Clear();
         Console.WriteLine($"Avatud mäng: {gameState.Name}\n");
