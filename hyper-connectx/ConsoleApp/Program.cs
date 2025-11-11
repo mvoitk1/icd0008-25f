@@ -7,11 +7,11 @@ using MenuSystem;
 IRepository<GameConfiguration, string> configRepo;
 IRepository<GameState, GameSummary> gameRepo;
 
-configRepo = new ConfigRepositoryJson();
+// configRepo = new ConfigRepositoryJson();
 gameRepo = new GameRepositoryJson();
 
-// var dbContext = DbContextFactory.CreateDbContext();
-// configRepo = new ConfigRepositoryEF(dbContext);
+var dbContext = DbContextFactory.CreateDbContext();
+configRepo = new ConfigRepositoryEF(dbContext);
 // gameRepo = new GameRepositoryEF(dbContext);
 
 var mainMenu = new Menu(title: "ConnectX Main Menu", EMenuLevel.Root);

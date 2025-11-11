@@ -35,14 +35,14 @@ public class ChooseGameConfigMenu
         int index = 2;
         var configFiles = configRepo.List();
 
-        foreach (var configName in configFiles)
+        foreach (var (configId, configName) in configFiles)
         {
             var key = index.ToString();
             var displayName = configName;
 
             chooseGameConfMenu.AddMenuItem(key, displayName, () =>
             {
-                var config = configRepo.Load(configName);
+                var config = configRepo.Load(configId);
 
                 var wrap = InputHelper.AskYesNo("Kas tahad mängida silinder connecti? (y/n) ");
                 config.WrapAround = wrap;

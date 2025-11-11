@@ -8,7 +8,9 @@ public class ViewFinishedGamesAction
 {
     public static string Run(IRepository<GameState, GameSummary> gameRepo)
     {
-        var games = gameRepo.List().Where(g => g.Status == GameStatus.Finished).ToList();
+        var games = gameRepo.List()
+            .Where(tuple => tuple.Item2.Status == GameStatus.Finished)
+            .ToList();
 
         if (games.Count == 0)
         {
@@ -22,7 +24,8 @@ public class ViewFinishedGamesAction
         Console.WriteLine("Vali mäng, mida vaadata:\n");
         for (int i = 0; i < games.Count; i++)
         {
-            Console.WriteLine($"{i + 1}) {games[i].Name} ({games[i].Player1} vs {games[i].Player2}) - {games[i].SavedAt:g}");
+            var summary = games[i].Item2;
+            Console.WriteLine($"{i + 1}) {summary.Name} ({summary.Player1} vs {summary.Player2}) - {summary.SavedAt:g}");
         }
 
         Console.Write("\nVali number: ");
@@ -33,7 +36,7 @@ public class ViewFinishedGamesAction
             return "";
         }
 
-        var selected = games[index - 1];
+        var (id, selected) = games[index - 1];
         var gameState = gameRepo.Load(selected.Id);
 
         Console.Clear();

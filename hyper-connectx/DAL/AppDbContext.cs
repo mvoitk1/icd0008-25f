@@ -1,11 +1,12 @@
 using BLL;
+using DAL.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace DAL;
 
 public class AppDbContext : DbContext
 {
-    public DbSet<GameConfiguration>  GameConfigurations { get; set; }
+    public DbSet<GameConfigurationEntity> GameConfigurations { get; set; } = default!;
     
     public AppDbContext(DbContextOptions<AppDbContext> options)
         : base(options)

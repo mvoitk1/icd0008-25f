@@ -16,7 +16,7 @@ public static class DbContextFactory
             .UseSqlite(connectionString)
             .EnableDetailedErrors()
             .EnableSensitiveDataLogging()
-            //.LogTo(Console.WriteLine)
+            .LogTo(Console.WriteLine)
             .Options;
 
         var dbContext = new AppDbContext(contextOptions);

@@ -26,7 +26,8 @@ public class EditDeleteConfigsAction
 
             for (int i = 0; i < configs.Count; i++)
             {
-                Console.WriteLine($"{i + 1}) {configs[i]}");
+                var (configId, configName) = configs[i];
+                Console.WriteLine($"{i + 1}) {configName}");
             }
 
             Console.WriteLine("\nValikud:");
@@ -45,10 +46,10 @@ public class EditDeleteConfigsAction
                 if (parts.Length == 2 && int.TryParse(parts[1], out int deleteIndex)
                     && deleteIndex > 0 && deleteIndex <= configs.Count)
                 {
-                    var name = configs[deleteIndex - 1];
-                    configRepo.Delete(name);
+                    var (configId, configName) = configs[deleteIndex - 1];
+                    configRepo.Delete(configId);
                     configs.RemoveAt(deleteIndex - 1);
-                    Console.WriteLine($"\nMänguväli '{name}' kustutatud!");
+                    Console.WriteLine($"\nMänguväli '{configName}' kustutatud!");
                     Thread.Sleep(1000);
                     continue;
                 }
@@ -64,8 +65,8 @@ public class EditDeleteConfigsAction
                 if (parts.Length == 2 && int.TryParse(parts[1], out int editIndex)
                     && editIndex > 0 && editIndex <= configs.Count)
                 {
-                    var oldFileName = configs[editIndex - 1];
-                    var config = configRepo.Load(oldFileName);
+                    var (oldFileId, oldFileName) = configs[editIndex - 1];
+                    var config = configRepo.Load(oldFileId);
 
                     Console.WriteLine($"\nMuudad mänguvälja: {config.Name}");
                     Console.Write("Sisesta uus nimi (Enter = jäta samaks): ");
@@ -74,9 +75,9 @@ public class EditDeleteConfigsAction
                         config.Name = newName.Trim();
 
                     var newFileName = configRepo.Save(config);
-                    configRepo.Delete(oldFileName);
+                    configRepo.Delete(oldFileId);
 
-                    configs[editIndex - 1] = Path.GetFileNameWithoutExtension(newFileName);
+                    configs[editIndex - 1] = (newFileName, config.Name);
 
                     Console.WriteLine($"Mänguväli '{config.Name}' uuendatud!");
                     Thread.Sleep(1000);

@@ -2,7 +2,7 @@
 
 public interface IRepository<TData, TListItem>
 {
-    List<TListItem> List();
+    List<(string id, TListItem)> List();
     string Save(TData data);
     TData Load(string id);
     void Delete(string id);

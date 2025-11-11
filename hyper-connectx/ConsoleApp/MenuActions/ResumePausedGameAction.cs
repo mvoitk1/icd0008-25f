@@ -23,11 +23,23 @@ public class ResumePausedGameAction
             Console.ForegroundColor = ConsoleColor.Yellow;
             Console.WriteLine("Pooleliolevad mängud:");
             Console.ResetColor();
+            
+            var inProgressSaves = saves
+                .Where(tuple => tuple.Item2.Status == GameStatus.InProgress)
+                .ToList();
 
-            for (int i = 0; i < saves.Count; i++)
+            if (inProgressSaves.Count == 0)
             {
-                var s = saves[i];
-                Console.WriteLine($"{i + 1}) {s.Name} ({s.Player1} vs {s.Player2}) [{s.Status}]");
+                Console.WriteLine("Pooleliolevaid mänge pole.");
+                Console.WriteLine("\nVajuta Enter, et naasta põhimenüüsse...");
+                Console.ReadLine();
+                return "";
+            }
+
+            for (int i = 0; i < inProgressSaves.Count; i++)
+            {
+                var (id, save) = saves[i];
+                Console.WriteLine($"{i + 1}) {save.Name} ({save.Player1} vs {save.Player2}) [{save.Status}]");
             }
 
             Console.WriteLine("\nValikud:");
@@ -46,7 +58,7 @@ public class ResumePausedGameAction
                 var parts = input.Split(' ', StringSplitOptions.RemoveEmptyEntries);
                 if (parts.Length == 2 && int.TryParse(parts[1], out int deleteIndex) && deleteIndex > 0 && deleteIndex <= saves.Count)
                 {
-                    var toDelete = saves[deleteIndex - 1];
+                    var (id, toDelete) = saves[deleteIndex - 1];
                     gameRepo.Delete(toDelete.Id);
                     saves.RemoveAt(deleteIndex - 1);
 
@@ -62,7 +74,7 @@ public class ResumePausedGameAction
 
             if (int.TryParse(input, out int index) && index >= 1 && index <= saves.Count)
             {
-                var selected = saves[index - 1];
+                var (id, selected) = saves[index - 1];
                 var gameState = gameRepo.Load(selected.Id);
 
                 var config = new GameConfiguration

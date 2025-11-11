@@ -5,19 +5,20 @@ namespace DAL;
 
 public class ConfigRepositoryJson : IRepository<GameConfiguration, string>
 {
-    public List<string> List()
+    public List<(string id, string)> List()
     {
         var dir = FileSystemHelpers.GetConfigDirectory();
-        var result = new List<string>();
+        var result = new List<(string id, string)>();
 
-        foreach (var fullFileName in Directory.EnumerateFiles(dir))
+        foreach (var fullFileName in Directory.EnumerateFiles(dir, "*.json"))
         {
-            var fileName = Path.GetFileName(fullFileName);
-            if (!fileName.EndsWith(".json")) continue;
-            result.Add(Path.GetFileNameWithoutExtension(fullFileName));
+            var fileName = Path.GetFileNameWithoutExtension(fullFileName);
+            result.Add((fileName, fileName));
         }
+
         return result;
     }
+
 
     public string Save(GameConfiguration data)
     {
@@ -26,6 +27,7 @@ public class ConfigRepositoryJson : IRepository<GameConfiguration, string>
         var safeName = string.Join("_", data.Name.Split(Path.GetInvalidFileNameChars()));
         var fileName = $"{safeName} - {data.BoardHeight}x{data.BoardWidth} - win: {data.WinCondition}" + ".json";
         var fullFileName = FileSystemHelpers.GetConfigDirectory() + Path.DirectorySeparatorChar + fileName;
+        
         File.WriteAllText(fullFileName, json);
 
         return fileName;

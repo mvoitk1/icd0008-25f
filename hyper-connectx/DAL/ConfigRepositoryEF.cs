@@ -1,4 +1,5 @@
 using BLL;
+using DAL.Entities;
 
 namespace DAL;
 
@@ -11,23 +12,62 @@ public class ConfigRepositoryEF : IRepository<GameConfiguration, string>
         _dbContext = dbContext;
     }
 
-    public List<string> List()
+    public List<(string id, string)> List()
     {
-        throw new NotImplementedException();
+        var res = new List<(string id, string description)>();
+        foreach (var dbConf in _dbContext.GameConfigurations)
+        {
+            res.Add(
+                (
+                    dbConf.Id.ToString(),
+                    dbConf.Name
+                )
+            );
+        }
+
+        return res;
     }
 
     public string Save(GameConfiguration data)
     {
-        throw new NotImplementedException();
+        var entity = new GameConfigurationEntity
+        {
+            Name = data.Name,
+            BoardWidth = data.BoardWidth,
+            BoardHeight = data.BoardHeight,
+            WinCondition = data.WinCondition,
+            WrapAround = data.WrapAround
+        };
+        
+        _dbContext.GameConfigurations.Add(entity);
+        _dbContext.SaveChanges();
+        
+        return entity.Id.ToString();
     }
 
     public GameConfiguration Load(string id)
     {
-        throw new NotImplementedException();
+        var guid = Guid.Parse(id);
+        var entity = _dbContext.GameConfigurations.FirstOrDefault(x => x.Id == guid)
+            ?? throw new KeyNotFoundException($"GameConfiguration with id {guid} not found");
+
+        return new GameConfiguration
+        {
+            Name = entity.Name,
+            BoardWidth = entity.BoardWidth,
+            BoardHeight = entity.BoardHeight,
+            WinCondition = entity.WinCondition,
+            WrapAround = entity.WrapAround
+        };
     }
 
     public void Delete(string id)
     {
-        throw new NotImplementedException();
+        var guid = Guid.Parse(id);
+        var entity = _dbContext.GameConfigurations.FirstOrDefault(x => x.Id == guid);
+        if (entity == null) return;
+        
+        _dbContext.GameConfigurations.Remove(entity);
+        _dbContext.SaveChanges();
     }
 }

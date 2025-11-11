@@ -5,11 +5,11 @@ namespace DAL;
 
 public class GameRepositoryJson : IRepository<GameState, GameSummary>
 {
-    public List<GameSummary> List()
+    public List<(string id, GameSummary)> List()
     {
         var inProgressDir = FileSystemHelpers.GetInProgressGameDirectory();
         var finishedDir = FileSystemHelpers.GetFinishedGameDirectory();
-        var summaries = new List<GameSummary>();
+        var summaries = new List<(string id, GameSummary)>();
 
         summaries.AddRange(ReadSummariesFromDir(inProgressDir, GameStatus.InProgress));
         summaries.AddRange(ReadSummariesFromDir(finishedDir, GameStatus.Finished));
@@ -17,7 +17,7 @@ public class GameRepositoryJson : IRepository<GameState, GameSummary>
         return summaries;
     }
 
-    private IEnumerable<GameSummary> ReadSummariesFromDir(string dir, GameStatus status)
+    private IEnumerable<(string id, GameSummary)> ReadSummariesFromDir(string dir, GameStatus status)
     {
         if (!Directory.Exists(dir)) yield break;
 
@@ -37,8 +37,10 @@ public class GameRepositoryJson : IRepository<GameState, GameSummary>
 
             if (state == null) 
                 continue;
+            
+            var id = Path.GetFileNameWithoutExtension(fullFileName);
 
-            yield return new GameSummary
+            yield return (id , new GameSummary
             {
                 Id = state.Id,
                 Name = state.Name,
@@ -46,7 +48,7 @@ public class GameRepositoryJson : IRepository<GameState, GameSummary>
                 Player2 = state.Player2Name,
                 Status = status,
                 SavedAt = state.SavedAt
-            };
+            });
         }
     }
 
