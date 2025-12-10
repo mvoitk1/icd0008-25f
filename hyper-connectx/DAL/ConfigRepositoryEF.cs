@@ -12,7 +12,7 @@ public class ConfigRepositoryEF : IRepository<GameConfiguration, string>
         _dbContext = dbContext;
     }
 
-    public List<(string id, string)> List()
+    public override List<(string id, string)> List()
     {
         var res = new List<(string id, string description)>();
         foreach (var dbConf in _dbContext.GameConfigurations)
@@ -28,7 +28,7 @@ public class ConfigRepositoryEF : IRepository<GameConfiguration, string>
         return res;
     }
 
-    public string Save(GameConfiguration data)
+    public override string Save(GameConfiguration data)
     {
         var entity = new GameConfigurationEntity
         {
@@ -45,7 +45,7 @@ public class ConfigRepositoryEF : IRepository<GameConfiguration, string>
         return entity.Id.ToString();
     }
 
-    public GameConfiguration Load(string id)
+    public override GameConfiguration Load(string id)
     {
         var guid = Guid.Parse(id);
         var entity = _dbContext.GameConfigurations.FirstOrDefault(x => x.Id == guid)
@@ -61,7 +61,7 @@ public class ConfigRepositoryEF : IRepository<GameConfiguration, string>
         };
     }
 
-    public void Delete(string id)
+    public override void Delete(string id)
     {
         var guid = Guid.Parse(id);
         var entity = _dbContext.GameConfigurations.FirstOrDefault(x => x.Id == guid);

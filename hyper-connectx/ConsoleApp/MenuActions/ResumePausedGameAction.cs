@@ -3,32 +3,26 @@ using DAL;
 
 namespace ConsoleApp.MenuActions;
 
-public class ResumePausedGameAction
-{
-    public static string Run(IRepository<GameState, GameSummary> gameRepo)
+    public class ResumePausedGameAction
     {
-        var saves = gameRepo.List();
-
-        if (saves.Count == 0)
-        {
-            Console.WriteLine("\nSalvestatud mänge pole.");
-            Console.WriteLine("Vajuta Enter, et naasta menüüsse...");
-            Console.ReadLine();
-            return "";
-        }
-
+        public static string Run(
+        IRepository<GameState, GameSummary> gameRepo,
+        IRepository<GameConfiguration, string> configRepo)
+    {
         while (true)
         {
+            var saves = gameRepo.List(); // ALWAYS REFRESH
+
             Console.Clear();
             Console.ForegroundColor = ConsoleColor.Yellow;
             Console.WriteLine("Pooleliolevad mängud:");
             Console.ResetColor();
-            
-            var inProgressSaves = saves
-                .Where(tuple => tuple.Item2.Status == GameStatus.InProgress)
+
+            var inProgress = saves
+                .Where(s => s.Item2.Status == GameStatus.InProgress)
                 .ToList();
 
-            if (inProgressSaves.Count == 0)
+            if (inProgress.Count == 0)
             {
                 Console.WriteLine("Pooleliolevaid mänge pole.");
                 Console.WriteLine("\nVajuta Enter, et naasta põhimenüüsse...");
@@ -36,9 +30,9 @@ public class ResumePausedGameAction
                 return "";
             }
 
-            for (int i = 0; i < inProgressSaves.Count; i++)
+            for (int i = 0; i < inProgress.Count; i++)
             {
-                var (id, save) = saves[i];
+                var (id, save) = inProgress[i];
                 Console.WriteLine($"{i + 1}) {save.Name} ({save.Player1} vs {save.Player2}) [{save.Status}]");
             }
 
@@ -56,11 +50,11 @@ public class ResumePausedGameAction
             if (input.StartsWith("d "))
             {
                 var parts = input.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-                if (parts.Length == 2 && int.TryParse(parts[1], out int deleteIndex) && deleteIndex > 0 && deleteIndex <= saves.Count)
+                if (parts.Length == 2 && int.TryParse(parts[1], out int deleteIndex) &&
+                    deleteIndex > 0 && deleteIndex <= inProgress.Count)
                 {
-                    var (id, toDelete) = saves[deleteIndex - 1];
+                    var (id, toDelete) = inProgress[deleteIndex - 1];
                     gameRepo.Delete(toDelete.Id);
-                    saves.RemoveAt(deleteIndex - 1);
 
                     Console.WriteLine($"Mäng '{toDelete.Name}' kustutatud!");
                     Thread.Sleep(1000);
@@ -72,13 +66,39 @@ public class ResumePausedGameAction
                 continue;
             }
 
-            if (int.TryParse(input, out int index) && index >= 1 && index <= saves.Count)
+            if (int.TryParse(input, out int index) &&
+                index >= 1 && index <= inProgress.Count)
             {
-                var (id, selected) = saves[index - 1];
+                var (id, selected) = inProgress[index - 1];
                 var gameState = gameRepo.Load(selected.Id);
+
+                Guid configId;
+
+                if (!string.IsNullOrWhiteSpace(gameState.ConfigurationId)
+                    && Guid.TryParse(gameState.ConfigurationId, out configId))
+                {
+                    // OK
+                }
+                else
+                {
+                    // Try find config by name
+                    var existing = configRepo.List()
+                        .FirstOrDefault(c => c.Item2 == gameState.Name);
+
+                    if (existing != default)
+                    {
+                        configId = Guid.Parse(existing.Item1);
+                    }
+                    else
+                    {
+                        // Fallback default
+                        configId = Guid.NewGuid();
+                    }
+                }
 
                 var config = new GameConfiguration
                 {
+                    Id = configId,
                     Name = gameState.Name,
                     BoardWidth = gameState.BoardWidth,
                     BoardHeight = gameState.BoardHeight,
@@ -86,7 +106,7 @@ public class ResumePausedGameAction
                     WrapAround = gameState.WrapAround
                 };
 
-                var controller = new GameController(config, gameState);
+                var controller = new GameController(config, gameState, gameRepo, configRepo);
                 controller.GameLoop();
                 return "";
             }

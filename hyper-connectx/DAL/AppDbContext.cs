@@ -7,6 +7,9 @@ namespace DAL;
 public class AppDbContext : DbContext
 {
     public DbSet<GameConfigurationEntity> GameConfigurations { get; set; } = default!;
+    public DbSet<GameEntity> Games { get; set; } = default!;
+    public DbSet<MoveEntity> Moves { get; set; } = default!;
+    public DbSet<GameStatusEntity> GameStatuses { get; set; } = default!;
     
     public AppDbContext(DbContextOptions<AppDbContext> options)
         : base(options)

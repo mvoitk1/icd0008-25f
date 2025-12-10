@@ -8,8 +8,12 @@ public class GameController
 {
     private readonly List<GameMove> _moves = new();
     private readonly GameBrain _gameState;
+    
+    private readonly IRepository<GameState, GameSummary> _repoGame;
+    
+    private readonly IRepository<GameConfiguration, string> _repoConfig;
 
-    public GameController()
+    public GameController(IRepository<GameState, GameSummary> repo, IRepository<GameConfiguration, string> repoConfig)
         : this(new GameConfiguration
         {
             Name = "Classic 6x7",
@@ -17,11 +21,13 @@ public class GameController
             BoardHeight = 6,
             WinCondition = 4,
             WrapAround = false
-        })
+        }, repo, repoConfig)
     { }
 
-    public GameController(GameConfiguration config)
+    public GameController(GameConfiguration config, IRepository<GameState, GameSummary> repo, IRepository<GameConfiguration, string> repoConfig)
     {
+        _repoGame = repo;
+        _repoConfig = repoConfig;
         Console.Write("Sisesta mängija 1 nimi (sinine): ");
         var p1 = Console.ReadLine() ?? "Player 1";
         Console.Write("Sisesta mängija 2 nimi (punane): ");
@@ -30,12 +36,16 @@ public class GameController
         _gameState = new GameBrain(config, p1, p2);
     }
     
-    public GameController(GameConfiguration config, GameState savedState)
+    public GameController(GameConfiguration config, GameState savedState, IRepository<GameState, GameSummary> repo, IRepository<GameConfiguration, string> repoConfig)
     {
+        _repoGame = repo;
+        _repoConfig = repoConfig;
         _gameState = new GameBrain(config, savedState.Player1Name, savedState.Player2Name)
         {
-            NextMoveByBlue = savedState.NextMoveByBlue
+            NextMoveByBlue = savedState.NextMoveByBlue,
+            GameId = savedState.Id
         };
+        _moves = new List<GameMove>(savedState.Moves);
 
         var restoredBoard = new EBoardState[config.BoardHeight, config.BoardWidth];
         for (int y = 0; y < config.BoardHeight; y++)
@@ -100,7 +110,7 @@ public class GameController
             _moves.Add(new GameMove
             {
                 Column = colIndex,
-                ByBlue = !_gameState.NextMoveByBlue
+                ByBlue = currentPlayerState == EBoardState.Blue
             });
 
             var winningCells = _gameState.CheckWin();
@@ -110,8 +120,19 @@ public class GameController
                 Console.WriteLine(_gameState.NextMoveByBlue
                     ? $"{_gameState.Player2Name} (punane) võitis!"
                     : $"{_gameState.Player1Name} (sinine) võitis!");
+
                 gameOver = true;
                 SaveCurrentGame(finished: true);
+                continue;
+            }
+
+            if (_gameState.IsBoardFull())
+            {
+                Ui.DrawBoard(_gameState.GetBoard());
+                Console.WriteLine("Viik!");
+                gameOver = true;
+                SaveCurrentGame(finished: true);
+                continue;
             }
         }
 
@@ -146,10 +167,39 @@ public class GameController
 
     private void SaveCurrentGame(bool finished = false)
     {
-        var repo = new GameRepositoryJson();
+        // ---------------------------------------------
+        // 1) FIX: määrame ConfigurationId, kui see on tühi
+        // ---------------------------------------------
+        if (_gameState.GameConfiguration.Id == Guid.Empty)
+        {
+            // Proovime leida konfi DB-st nime järgi
+            var allConfigs = _repoConfig?.List(); // vajadusel lisa _repoConfig repo
+            if (allConfigs != null)
+            {
+                var existing = allConfigs.FirstOrDefault(c =>
+                    c.Item2 == _gameState.GameConfiguration.Name);
 
+                if (existing != default)
+                {
+                    _gameState.GameConfiguration.Id = Guid.Parse(existing.Item1);
+                }
+            }
+        }
+
+        // ---------------------------------------------
+        // 2) Kontroll veelkord
+        // ---------------------------------------------
+        if (_gameState.GameConfiguration.Id == Guid.Empty)
+        {
+            throw new Exception("ConfigurationId is empty — cannot save game!");
+        }
+
+        // ---------------------------------------------
+        // 3) Loo GameState
+        // ---------------------------------------------
         var state = new GameState
         {
+            Id = _gameState.GameId,
             Name = _gameState.GameConfiguration.Name,
             Player1Name = _gameState.Player1Name,
             Player2Name = _gameState.Player2Name,
@@ -160,11 +210,17 @@ public class GameController
             WrapAround = _gameState.GameConfiguration.WrapAround,
             Board = ConvertBoard(_gameState.GetBoard()),
             Moves = _moves,
-            Status = finished ? GameStatus.Finished : GameStatus.InProgress
+            Status = finished 
+                ? GameStatus.Finished 
+                : ( _gameState.IsBoardFull() ? GameStatus.Finished : GameStatus.InProgress ),
+            ConfigurationId = _gameState.GameConfiguration.Id.ToString()
         };
 
-        repo.Save(state);
-        Console.WriteLine(finished ? "\nMäng salvestatud ajalukku!" : "\nMäng salvestatud!");
+        _repoGame.Save(state);
+
+        Console.WriteLine(finished
+            ? "\nMäng salvestatud ajalukku!"
+            : "\nMäng salvestatud!");
         Thread.Sleep(1000);
     }
 

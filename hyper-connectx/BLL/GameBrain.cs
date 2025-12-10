@@ -2,6 +2,7 @@
 
 public class GameBrain
 {
+    public string GameId { get; set; } = Guid.NewGuid().ToString();
     private readonly EBoardState[,] _gameBoard;
     public GameConfiguration GameConfiguration { get; }
     public string Player1Name { get; }
@@ -122,5 +123,22 @@ public class GameBrain
         {
             _gameBoard[y, x] = newBoard[y, x];
         }
+    }
+    public bool IsBoardFull()
+    {
+        var board = GetBoard();
+        int height = board.GetLength(0);
+        int width = board.GetLength(1);
+
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                if (board[y, x] == EBoardState.Empty)
+                    return false;
+            }
+        }
+
+        return true;
     }
 }

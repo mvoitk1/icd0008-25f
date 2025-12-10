@@ -5,7 +5,7 @@ namespace DAL;
 
 public class ConfigRepositoryJson : IRepository<GameConfiguration, string>
 {
-    public List<(string id, string)> List()
+    public override List<(string id, string)> List()
     {
         var dir = FileSystemHelpers.GetConfigDirectory();
         var result = new List<(string id, string)>();
@@ -20,7 +20,7 @@ public class ConfigRepositoryJson : IRepository<GameConfiguration, string>
     }
 
 
-    public string Save(GameConfiguration data)
+    public override string Save(GameConfiguration data)
     {
         var json = JsonSerializer.Serialize(data);
 
@@ -33,7 +33,7 @@ public class ConfigRepositoryJson : IRepository<GameConfiguration, string>
         return fileName;
     }
 
-    public GameConfiguration Load(string id)
+    public override GameConfiguration Load(string id)
     {
         var jsonFilesName = FileSystemHelpers.GetConfigDirectory() + Path.DirectorySeparatorChar + id + ".json";
         var jsonText = File.ReadAllText(jsonFilesName);
@@ -42,7 +42,7 @@ public class ConfigRepositoryJson : IRepository<GameConfiguration, string>
         return conf ?? throw new NullReferenceException($"Config file {jsonFilesName} doesn't exist");
     }
 
-    public void Delete(string id)
+    public override void Delete(string id)
     {
         var jsonFilesName = FileSystemHelpers.GetConfigDirectory() + Path.DirectorySeparatorChar + id + ".json";
         if (File.Exists(jsonFilesName))

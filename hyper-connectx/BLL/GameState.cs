@@ -19,6 +19,7 @@ public class GameState
     public GameStatus Status { get; set; } = GameStatus.InProgress;
 
     public List<GameMove> Moves { get; set; } = new();
+    public string? ConfigurationId { get; set; }
 }
 
 public class GameMove

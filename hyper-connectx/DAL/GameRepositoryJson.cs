@@ -5,7 +5,7 @@ namespace DAL;
 
 public class GameRepositoryJson : IRepository<GameState, GameSummary>
 {
-    public List<(string id, GameSummary)> List()
+    public override List<(string id, GameSummary)> List()
     {
         var inProgressDir = FileSystemHelpers.GetInProgressGameDirectory();
         var finishedDir = FileSystemHelpers.GetFinishedGameDirectory();
@@ -52,7 +52,7 @@ public class GameRepositoryJson : IRepository<GameState, GameSummary>
         }
     }
 
-    public string Save(GameState state)
+    public override string Save(GameState state)
     {
         var dir = state.Status == GameStatus.Finished
             ? FileSystemHelpers.GetFinishedGameDirectory()
@@ -67,7 +67,7 @@ public class GameRepositoryJson : IRepository<GameState, GameSummary>
         return state.Id;
     }
 
-    public GameState Load(string id)
+    public override GameState Load(string id)
     {
         var file =
             Directory.GetFiles(FileSystemHelpers.GetInProgressGameDirectory(), $"{id}.json").FirstOrDefault() ??
@@ -81,7 +81,7 @@ public class GameRepositoryJson : IRepository<GameState, GameSummary>
                ?? throw new InvalidOperationException("Fail oli vigane!");
     }
 
-    public void Delete(string id)
+    public override void Delete(string id)
     {
         foreach (var dir in new[]
                  {

@@ -2,6 +2,7 @@ namespace BLL;
 
 public class GameConfiguration : BaseEntity
 {
+    public Guid Id { get; set; } 
     public string Name { get; set; } = default!;
     public int BoardWidth { get; set; }
     public int BoardHeight { get; set; }
