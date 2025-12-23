@@ -30,18 +30,36 @@ public class ConfigRepositoryEF : IRepository<GameConfiguration, string>
 
     public override string Save(GameConfiguration data)
     {
-        var entity = new GameConfigurationEntity
+        // If Id is provided, try to update existing; otherwise create new
+        GameConfigurationEntity entity;
+
+        if (data.Id != Guid.Empty)
         {
-            Name = data.Name,
-            BoardWidth = data.BoardWidth,
-            BoardHeight = data.BoardHeight,
-            WinCondition = data.WinCondition,
-            WrapAround = data.WrapAround
-        };
-        
-        _dbContext.GameConfigurations.Add(entity);
+            entity = _dbContext.GameConfigurations.FirstOrDefault(x => x.Id == data.Id)
+                     ?? new GameConfigurationEntity { Id = data.Id };
+
+            if (_dbContext.Entry(entity).State == Microsoft.EntityFrameworkCore.EntityState.Detached)
+            {
+                _dbContext.GameConfigurations.Add(entity);
+            }
+        }
+        else
+        {
+            entity = new GameConfigurationEntity();
+            _dbContext.GameConfigurations.Add(entity);
+        }
+
+        entity.Name = data.Name;
+        entity.BoardWidth = data.BoardWidth;
+        entity.BoardHeight = data.BoardHeight;
+        entity.WinCondition = data.WinCondition;
+        entity.WrapAround = data.WrapAround;
+
         _dbContext.SaveChanges();
-        
+
+        // Ensure BLL model keeps the Id in sync with the database
+        data.Id = entity.Id;
+
         return entity.Id.ToString();
     }
 
@@ -53,6 +71,7 @@ public class ConfigRepositoryEF : IRepository<GameConfiguration, string>
 
         return new GameConfiguration
         {
+            Id = entity.Id,
             Name = entity.Name,
             BoardWidth = entity.BoardWidth,
             BoardHeight = entity.BoardHeight,

@@ -162,6 +162,7 @@ public class GameRepositoryEF : IRepository<GameState, GameSummary>
             BoardHeight = entity.Configuration.BoardHeight,
             WinCondition = entity.Configuration.WinCondition,
             WrapAround = entity.Configuration.WrapAround,
+            ConfigurationId = entity.ConfigurationId.ToString(),
 
             Status = entity.GameStatus.Name == "InProgress"
                 ? GameStatus.InProgress
@@ -183,25 +184,20 @@ public class GameRepositoryEF : IRepository<GameState, GameSummary>
             board[y] = new int[state.BoardWidth];
         }
 
-// Kes alustab?
-        bool isBlue = !state.NextMoveByBlue;
-
-// Täida käikude järgi
+        // Täida laud salvestatud käikude järgi, kasutades iga käigu tegelikku värvi
         foreach (var move in state.Moves)
         {
             int col = move.Column;
+            int piece = move.ByBlue ? 1 : 2;
 
             for (int row = 0; row < state.BoardHeight; row++)
             {
                 if (board[row][col] == 0)
                 {
-                    board[row][col] = isBlue ? 1 : 2;
+                    board[row][col] = piece;
                     break;
                 }
             }
-
-            // vaheta
-            isBlue = !isBlue;
         }
 
         state.Board = board;
