@@ -2,7 +2,7 @@
 
 ## Current Work Focus
 
-Preparing for Homework 05 - Console AI Extension. The project foundation is complete with layered architecture, configurable game logic, and dual persistence (JSON + EF/SQLite). Ready to integrate AI opponent using Minimax algorithm with alpha-beta pruning.
+Creating detailed implementation plan for Homework 05 (Console AI Extension) and Homework 06 (Web Application). The project foundation is complete with layered architecture, configurable game logic, and dual persistence (JSON + EF/SQLite). Ready to integrate AI opponent using Minimax algorithm with alpha-beta pruning and build ASP.NET Core web application.
 
 ## Recent Changes
 
@@ -16,4 +16,6 @@ Preparing for Homework 05 - Console AI Extension. The project foundation is comp
 - Implement full AI opponent using Minimax algorithm with alpha-beta pruning
 - Support all gameplay combinations: H2H, H2AI, AI2AI
 - Ensure AI integrates with existing game brain and respects configurable rules
-- Prepare foundation for Homework 06 (Web application with ASP.NET Core Razor Pages)
+- Build ASP.NET Core Razor Pages web application supporting unlimited parallel games and users
+- Reuse existing BLL, DAL, and other libraries in web application
+- Enable all gameplay modes in web interface
