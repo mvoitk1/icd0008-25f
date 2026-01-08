@@ -1,0 +1,61 @@
+@page
+@model WebApp.Pages.Game.ResumeModel
+@{
+    ViewData["Title"] = "Resume Game";
+}
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2>Game History</h2>
+                <a asp-page="/Game/Create" class="btn btn-primary">New Game</a>
+            </div>
+            
+            @if (Model.Games.Any())
+            {
+                <div class="row">
+                    @foreach (var game in Model.Games)
+                    {
+                        <div class="col-md-6 mb-3">
+                            <div class="card">
+                                <div class="card-body">
+                                    <h5 class="card-title">@game.Name</h5>
+                                    <p class="card-text">
+                                        <strong>Players:</strong> @game.Player1 vs @game.Player2<br />
+                                        <strong>Status:</strong> <span class="badge @(game.Status == BLL.GameStatus.InProgress ? "bg-primary" : "bg-success")">@game.Status</span><br />
+                                        <strong>Saved:</strong> @game.SavedAt.ToString("yyyy-MM-dd HH:mm")
+                                    </p>
+                                    <div class="d-flex gap-2">
+                                        @if (game.Status == BLL.GameStatus.InProgress)
+                                        {
+                                            <a asp-page="/Game/Play" asp-route-id="@game.Id" class="btn btn-primary">Resume</a>
+                                        }
+                                        else
+                                        {
+                                            <a asp-page="/Game/Play" asp-route-id="@game.Id" class="btn btn-info">View</a>
+                                        }
+                                        <form method="post" asp-page-handler="Delete" class="d-inline">
+                                            <input type="hidden" name="id" value="@game.Id" />
+                                            <button type="submit" class="btn btn-danger" onclick="return confirm('Are you sure you want to delete this game?')">Delete</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="card">
+                    <div class="card-body text-center">
+                        <h5>No games found</h5>
+                        <p class="text-muted">Start a new game to begin playing!</p>
+                        <a asp-page="/Game/Create" class="btn btn-primary">Start New Game</a>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>

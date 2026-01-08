@@ -1,0 +1,114 @@
+@page
+@model WebApp.Pages.Games.NewModel
+@{
+    ViewData["Title"] = "New Game";
+}
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <h2 class="mb-4">Start New Game</h2>
+            
+            @if (TempData["ErrorMessage"] != null)
+            {
+                <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+            }
+            
+            <form method="post">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label asp-for="Game.Player1Name" class="form-label">Player 1 Name</label>
+                            <input asp-for="Game.Player1Name" class="form-control" />
+                            <span asp-validation-for="Game.Player1Name" class="text-danger"></span>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label asp-for="Game.Player2Name" class="form-label">Player 2 Name</label>
+                            <input asp-for="Game.Player2Name" class="form-control" />
+                            <span asp-validation-for="Game.Player2Name" class="text-danger"></span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label asp-for="Game.ConfigurationId" class="form-label">Game Configuration</label>
+                            <select asp-for="Game.ConfigurationId" asp-items="Model.Configurations" class="form-select">
+                                <option value="">-- Select Configuration --</option>
+                            </select>
+                            <span asp-validation-for="Game.ConfigurationId" class="text-danger"></span>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label class="form-label">Game Mode</label>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" asp-for="Game.Player1Type" value="Human" checked />
+                                <input class="form-check-input" type="radio" asp-for="Game.Player2Type" value="Human" checked />
+                                <label class="form-check-label">Human vs Human</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" asp-for="Game.Player1Type" value="Human" />
+                                <input class="form-check-input" type="radio" asp-for="Game.Player2Type" value="Computer" />
+                                <label class="form-check-label">Human vs AI</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" asp-for="Game.Player1Type" value="Computer" />
+                                <input class="form-check-input" type="radio" asp-for="Game.Player2Type" value="Computer" />
+                                <label class="form-check-label">AI vs AI</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label class="form-label">Selected Configuration Details</label>
+                            <div id="config-details" class="border p-3 bg-light">
+                                @if (Model.SelectedConfiguration != null)
+                                {
+                                    <p><strong>Name:</strong> @Model.SelectedConfiguration.Name</p>
+                                    <p><strong>Board Size:</strong> @Model.SelectedConfiguration.BoardWidth × @Model.SelectedConfiguration.BoardHeight</p>
+                                    <p><strong>Win Condition:</strong> @Model.SelectedConfiguration.WinCondition</p>
+                                    <p><strong>Wrap Around:</strong> @(Model.SelectedConfiguration.WrapAround ? "Yes" : "No")</p>
+                                }
+                                else
+                                {
+                                    <p class="text-muted">Select a configuration to see details</p>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-3">
+                    <button type="submit" class="btn btn-primary">Start Game</button>
+                    <a asp-page="/Games/Index" class="btn btn-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const configSelect = document.getElementById('Game_ConfigurationId');
+            const configDetails = document.getElementById('config-details');
+            
+            if (configSelect) {
+                configSelect.addEventListener('change', function() {
+                    if (this.value) {
+                        // In a real implementation, you'd fetch configuration details via AJAX
+                        // For now, we'll rely on the server-side rendering
+                        location.reload();
+                    }
+                });
+            }
+        });
+    </script>
+}

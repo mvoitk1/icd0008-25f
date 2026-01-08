@@ -1,0 +1,156 @@
+@page
+@model WebApp.Pages.Game.PlayModel
+@{
+    ViewData["Title"] = "Game";
+}
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="row">
+                <div class="col-md-8">
+                    <div class="card">
+                        <div class="card-header">
+                            <h4>@Model.GameState.Name</h4>
+                            <div class="d-flex justify-content-between">
+                                <span class="badge bg-primary">Player 1: @Model.GameState.Player1Name</span>
+                                <span class="badge bg-danger">Player 2: @Model.GameState.Player2Name</span>
+                                <span class="badge @(Model.GameBrain.NextMoveByBlue ? "bg-primary" : "bg-danger")">
+                                    Turn: @(Model.GameBrain.NextMoveByBlue ? Model.GameState.Player1Name : Model.GameState.Player2Name)
+                                </span>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div id="game-board" class="text-center">
+                                @if (Model.GameState.Status == BLL.GameStatus.InProgress)
+                                {
+                                    <div class="mb-3">
+                                        <p class="lead">Current Turn: <strong>@(Model.GameBrain.NextMoveByBlue ? Model.GameState.Player1Name : Model.GameState.Player2Name)</strong></p>
+                                        @if (Model.IsCurrentPlayerAI)
+                                        {
+                                            <div class="alert alert-info">AI is thinking...</div>
+                                        }
+                                    </div>
+                                }
+                                
+                                <div class="board-container">
+                                    @for (int y = Model.GameState.BoardHeight - 1; y >= 0; y--)
+                                    {
+                                        <div class="row board-row">
+                                            @for (int x = 0; x < Model.GameState.BoardWidth; x++)
+                                            {
+                                                var cellValue = Model.GameState.Board[y][x];
+                                                var cellClass = cellValue switch
+                                                {
+                                                    1 => "cell-blue",
+                                                    2 => "cell-red",
+                                                    _ => "cell-empty"
+                                                };
+                                                <div class="col cell @cellClass" data-row="@y" data-col="@x">
+                                                    @if (cellValue == 1)
+                                                    {
+                                                        <div class="piece blue"></div>
+                                                    }
+                                                    else if (cellValue == 2)
+                                                    {
+                                                        <div class="piece red"></div>
+                                                    }
+                                                </div>
+                                            }
+                                        </div>
+                                    }
+                                </div>
+                                
+                                <div class="column-buttons mt-3">
+                                    @for (int x = 0; x < Model.GameState.BoardWidth; x++)
+                                    {
+                                        <button class="btn btn-outline-secondary column-btn" data-column="@x">
+                                            Drop @x
+                                        </button>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-4">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5>Game Info</h5>
+                        </div>
+                        <div class="card-body">
+                            <p><strong>Board:</strong> @Model.GameState.BoardWidth x @Model.GameState.BoardHeight</p>
+                            <p><strong>Win Condition:</strong> @Model.GameState.WinCondition in a row</p>
+                            <p><strong>Wrap Around:</strong> @(Model.GameState.WrapAround ? "Yes" : "No")</p>
+                            <p><strong>Status:</strong> <span class="badge @(Model.GameState.Status == BLL.GameStatus.InProgress ? "bg-primary" : "bg-success")">@Model.GameState.Status</span></p>
+                            
+                            <div class="mt-3">
+                                <h6>Game Moves</h6>
+                                <div class="moves-list" style="max-height: 200px; overflow-y: auto;">
+                                    @for (int i = 0; i < Model.GameState.Moves.Count; i++)
+                                    {
+                                        var move = Model.GameState.Moves[i];
+                                        <div class="move-item">
+                                            <span class="badge @(move.ByBlue ? "bg-primary" : "bg-danger")">
+                                                Move @(i + 1): @(move.ByBlue ? Model.GameState.Player1Name : Model.GameState.Player2Name)
+                                            </span>
+                                            <span>Column @move.Column</span>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                            
+                            <div class="mt-3">
+                                <a asp-page="/Game/Resume" class="btn btn-secondary">Back to Games</a>
+                                <form method="post" asp-page-handler="Save" class="d-inline">
+                                    <input type="hidden" name="id" value="@Model.GameState.Id" />
+                                    <button type="submit" class="btn btn-warning">Save Game</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const columnButtons = document.querySelectorAll('.column-btn');
+            const gameBoard = document.getElementById('game-board');
+            
+            columnButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const column = this.getAttribute('data-column');
+                    makeMove(column);
+                });
+            });
+            
+            function makeMove(column) {
+                // Disable buttons during move
+                columnButtons.forEach(btn => btn.disabled = true);
+                
+                fetch('', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value
+                    },
+                    body: `column=${column}`
+                })
+                .then(response => response.text())
+                .then(html => {
+                    // Reload the page to show updated state
+                    location.reload();
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    columnButtons.forEach(btn => btn.disabled = false);
+                });
+            }
+        });
+    </script>
+}

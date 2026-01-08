@@ -1,0 +1,101 @@
+@page
+@model WebApp.Pages.Game.ConfigurationsModel
+@{
+    ViewData["Title"] = "Game Configurations";
+}
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2>Game Configurations</h2>
+                <a asp-page="/Game/Create" class="btn btn-primary">New Game</a>
+            </div>
+            
+            <div class="row">
+                @foreach (var config in Model.Configurations)
+                {
+                    <div class="col-md-6 mb-3">
+                        <div class="card">
+                            <div class="card-body">
+                                <h5 class="card-title">@config.Text</h5>
+                                <p class="card-text">
+                                    <strong>Board Size:</strong> @GetBoardSize(config.Value)<br />
+                                    <strong>Win Condition:</strong> @GetWinCondition(config.Value)<br />
+                                    <strong>Wrap Around:</strong> @GetWrapAround(config.Value)
+                                </p>
+                                <div class="d-flex gap-2">
+                                    <a asp-page="/Game/Create" asp-route-configId="@config.Value" class="btn btn-primary">Use This Config</a>
+                                    <form method="post" asp-page-handler="Delete" class="d-inline">
+                                        <input type="hidden" name="id" value="@config.Value" />
+                                        <button type="submit" class="btn btn-danger" onclick="return confirm('Are you sure you want to delete this configuration?')">Delete</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+            
+            <div class="card mt-4">
+                <div class="card-body">
+                    <h5>Add New Configuration</h5>
+                    <form method="post">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group mb-3">
+                                    <label asp-for="NewConfig.Name" class="form-label">Configuration Name</label>
+                                    <input asp-for="NewConfig.Name" class="form-control" />
+                                    <span asp-validation-for="NewConfig.Name" class="text-danger"></span>
+                                </div>
+                                <div class="form-group mb-3">
+                                    <label asp-for="NewConfig.BoardWidth" class="form-label">Board Width</label>
+                                    <input asp-for="NewConfig.BoardWidth" type="number" class="form-control" min="4" max="20" />
+                                    <span asp-validation-for="NewConfig.BoardWidth" class="text-danger"></span>
+                                </div>
+                                <div class="form-group mb-3">
+                                    <label asp-for="NewConfig.BoardHeight" class="form-label">Board Height</label>
+                                    <input asp-for="NewConfig.BoardHeight" type="number" class="form-control" min="4" max="20" />
+                                    <span asp-validation-for="NewConfig.BoardHeight" class="text-danger"></span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group mb-3">
+                                    <label asp-for="NewConfig.WinCondition" class="form-label">Win Condition</label>
+                                    <input asp-for="NewConfig.WinCondition" type="number" class="form-control" min="2" max="10" />
+                                    <span asp-validation-for="NewConfig.WinCondition" class="text-danger"></span>
+                                </div>
+                                <div class="form-group mb-3">
+                                    <div class="form-check">
+                                        <input asp-for="NewConfig.WrapAround" type="checkbox" class="form-check-input" />
+                                        <label asp-for="NewConfig.WrapAround" class="form-check-label">Enable Wrap Around</label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-success">Add Configuration</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@functions {
+    string GetBoardSize(string configId)
+    {
+        var config = Model.Configurations.FirstOrDefault(c => c.Value == configId);
+        // In a real implementation, you'd load the actual config details
+        return "Custom Size";
+    }
+    
+    string GetWinCondition(string configId)
+    {
+        return "4";
+    }
+    
+    string GetWrapAround(string configId)
+    {
+        return "No";
+    }
+}

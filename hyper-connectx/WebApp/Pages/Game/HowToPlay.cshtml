@@ -1,0 +1,80 @@
+@page
+@model WebApp.Pages.Game.HowToPlayModel
+@{
+    ViewData["Title"] = "How to Play";
+}
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <h2>How to Play Hyper-ConnectX</h2>
+            
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h4>Objective</h4>
+                    <p>Be the first player to connect <strong>X</strong> pieces in a row. You can connect pieces horizontally, vertically, or diagonally.</p>
+                </div>
+            </div>
+            
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h4>Game Rules</h4>
+                    <ul>
+                        <li>Players take turns dropping their pieces into columns</li>
+                        <li>Pieces fall to the bottom of the column</li>
+                        <li>The first player to connect the required number of pieces wins</li>
+                        <li>If the board fills up without a winner, the game is a draw</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h4>Game Modes</h4>
+                    <div class="row">
+                        <div class="col-md-4">
+                            <h5>Human vs Human</h5>
+                            <p>Two human players compete against each other.</p>
+                        </div>
+                        <div class="col-md-4">
+                            <h5>Human vs AI</h5>
+                            <p>Play against the computer AI with Minimax algorithm.</p>
+                        </div>
+                        <div class="col-md-4">
+                            <h5>AI vs AI</h5>
+                            <p>Watch two AI players compete against each other.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h4>Controls</h4>
+                    <ul>
+                        <li><strong>Click a column button</strong> to drop your piece</li>
+                        <li><strong>Save Game</strong> to save your progress</li>
+                        <li><strong>Resume Game</strong> to continue from where you left off</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h4>Game Configuration</h4>
+                    <p>Customize your game experience:</p>
+                    <ul>
+                        <li><strong>Board Size:</strong> Change the width and height of the board</li>
+                        <li><strong>Win Condition:</strong> Set how many pieces are needed to win</li>
+                        <li><strong>Wrap Around:</strong> Enable/disable board wrapping for advanced gameplay</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="text-center">
+                <a asp-page="/Game/Create" class="btn btn-primary btn-lg">Start Playing</a>
+                <a asp-page="/Game/Resume" class="btn btn-secondary btn-lg">Resume Game</a>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,58 @@
+﻿@page
+@model WebApp.Pages.IndexModel
+@{
+    ViewData["Title"] = "Hyper-ConnectX";
+}
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="text-center mb-4">
+                <h1 class="display-4">Hyper-ConnectX</h1>
+                <p class="lead">A configurable Connect X game with AI support</p>
+            </div>
+            
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h5 class="card-title">Start New Game</h5>
+                            <p class="card-text">Create a new game with custom configuration or choose from presets.</p>
+                            <a asp-page="/Game/Create" class="btn btn-primary">New Game</a>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-6 mb-3">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h5 class="card-title">Resume Game</h5>
+                            <p class="card-text">Continue a saved game or view game history.</p>
+                            <a asp-page="/Game/Resume" class="btn btn-info">Resume Game</a>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-6 mb-3">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h5 class="card-title">Game Configurations</h5>
+                            <p class="card-text">Manage game configurations and presets.</p>
+                            <a asp-page="/Game/Configurations" class="btn btn-secondary">Configurations</a>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-6 mb-3">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h5 class="card-title">How to Play</h5>
+                            <p class="card-text">Learn the rules and controls of the game.</p>
+                            <a asp-page="/Game/HowToPlay" class="btn btn-outline-secondary">Learn More</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
