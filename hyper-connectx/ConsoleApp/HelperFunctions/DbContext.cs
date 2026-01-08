@@ -16,6 +16,7 @@ public static class DbContextFactory
             .UseSqlite(connectionString)
             .EnableDetailedErrors()
             .EnableSensitiveDataLogging()
+            .ConfigureWarnings(warnings => warnings.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.PendingModelChangesWarning))
             // .LogTo(Console.WriteLine)
             .Options;
 
