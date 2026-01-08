@@ -21,19 +21,39 @@ public class GameController
             BoardHeight = 6,
             WinCondition = 4,
             WrapAround = false
-        }, repo, repoConfig)
+        }, EPlayerType.Human, EPlayerType.Human, repo, repoConfig)
     { }
 
-    public GameController(GameConfiguration config, IRepository<GameState, GameSummary> repo, IRepository<GameConfiguration, string> repoConfig)
+    public GameController(GameConfiguration config, EPlayerType player1Type, EPlayerType player2Type, IRepository<GameState, GameSummary> repo, IRepository<GameConfiguration, string> repoConfig)
     {
         _repoGame = repo;
         _repoConfig = repoConfig;
-        Console.Write("Sisesta mängija 1 nimi (sinine): ");
-        var p1 = Console.ReadLine() ?? "Player 1";
-        Console.Write("Sisesta mängija 2 nimi (punane): ");
-        var p2 = Console.ReadLine() ?? "Player 2";
+        
+        // Get player names based on player types
+        string p1Name, p2Name;
+        if (player1Type == EPlayerType.Human)
+        {
+            Console.Write("Sisesta mängija 1 nimi (sinine): ");
+            p1Name = Console.ReadLine() ?? "Player 1";
+        }
+        else
+        {
+            p1Name = "AI Player 1";
+            Console.WriteLine("Mängija 1 (sinine): AI");
+        }
+        
+        if (player2Type == EPlayerType.Human)
+        {
+            Console.Write("Sisesta mängija 2 nimi (punane): ");
+            p2Name = Console.ReadLine() ?? "Player 2";
+        }
+        else
+        {
+            p2Name = "AI Player 2";
+            Console.WriteLine("Mängija 2 (punane): AI");
+        }
 
-        _gameState = new GameBrain(config, p1, p2);
+        _gameState = new GameBrain(config, p1Name, p2Name, player1Type, player2Type);
     }
     
     public GameController(GameConfiguration config, GameState savedState, IRepository<GameState, GameSummary> repo, IRepository<GameConfiguration, string> repoConfig)
@@ -70,7 +90,7 @@ public class GameController
     public void GameLoop()
     {
         bool gameOver = false;
-
+    
         while (!gameOver)
         {
             Console.Clear();
@@ -80,39 +100,71 @@ public class GameController
             Console.WriteLine("\n(Q) Välju mängust");
             Console.ResetColor();
             
-            Console.WriteLine(_gameState.NextMoveByBlue
-                ? $"{_gameState.Player1Name} (sinine, S) vali veerg (1-{_gameState.GameConfiguration.BoardWidth}):"
-                : $"{_gameState.Player2Name} (punane, P) vali veerg (1-{_gameState.GameConfiguration.BoardWidth}):");
-
-            var input = Console.ReadLine()?.Trim().ToLower();
-
-            if (input == "q")
+            // Check if current player is AI
+            if (_gameState.IsCurrentPlayerAI())
             {
-                if (AskSaveBeforeExit())
-                    SaveCurrentGame();
-
-                Console.WriteLine("\nMäng lõpetatud.");
-                Thread.Sleep(1000);
-                return;
+                // AI's turn - automatically make move
+                Console.WriteLine("AI mängib...");
+                Thread.Sleep(1000); // Small delay for dramatic effect
+                
+                int aiMove = _gameState.GetAIMove();
+                if (aiMove == -1)
+                {
+                    Console.WriteLine("AI ei suuda käiku teha!");
+                    Thread.Sleep(1000);
+                    continue;
+                }
+                
+                var colIndex = aiMove;
+                var currentPlayerState = _gameState.NextMoveByBlue ? EBoardState.Blue : EBoardState.Red;
+    
+                AnimateDrop(colIndex, currentPlayerState);
+    
+                bool valid = _gameState.MakeMove(colIndex);
+                if (!valid) continue;
+                _moves.Add(new GameMove
+                {
+                    Column = colIndex,
+                    ByBlue = currentPlayerState == EBoardState.Blue
+                });
             }
-
-            if (!int.TryParse(input, out int col) || col < 1 || col > _gameState.GameConfiguration.BoardWidth)
-                continue;
-
-            var colIndex = col - 1;
-
-            var currentPlayerState = _gameState.NextMoveByBlue ? EBoardState.Blue : EBoardState.Red;
-
-            AnimateDrop(colIndex, currentPlayerState);
-
-            bool valid = _gameState.MakeMove(colIndex);
-            if (!valid) continue;
-            _moves.Add(new GameMove
+            else
             {
-                Column = colIndex,
-                ByBlue = currentPlayerState == EBoardState.Blue
-            });
-
+                // Human's turn - get input
+                Console.WriteLine(_gameState.NextMoveByBlue
+                    ? $"{_gameState.Player1Name} (sinine, S) vali veerg (1-{_gameState.GameConfiguration.BoardWidth}):"
+                    : $"{_gameState.Player2Name} (punane, P) vali veerg (1-{_gameState.GameConfiguration.BoardWidth}):");
+    
+                var input = Console.ReadLine()?.Trim().ToLower();
+    
+                if (input == "q")
+                {
+                    if (AskSaveBeforeExit())
+                        SaveCurrentGame();
+    
+                    Console.WriteLine("\nMäng lõpetatud.");
+                    Thread.Sleep(1000);
+                    return;
+                }
+    
+                if (!int.TryParse(input, out int col) || col < 1 || col > _gameState.GameConfiguration.BoardWidth)
+                    continue;
+    
+                var colIndex = col - 1;
+    
+                var currentPlayerState = _gameState.NextMoveByBlue ? EBoardState.Blue : EBoardState.Red;
+    
+                AnimateDrop(colIndex, currentPlayerState);
+    
+                bool valid = _gameState.MakeMove(colIndex);
+                if (!valid) continue;
+                _moves.Add(new GameMove
+                {
+                    Column = colIndex,
+                    ByBlue = currentPlayerState == EBoardState.Blue
+                });
+            }
+    
             var winningCells = _gameState.CheckWin();
             if (winningCells != null)
             {
@@ -120,12 +172,12 @@ public class GameController
                 Console.WriteLine(_gameState.NextMoveByBlue
                     ? $"{_gameState.Player2Name} (punane) võitis!"
                     : $"{_gameState.Player1Name} (sinine) võitis!");
-
+    
                 gameOver = true;
                 SaveCurrentGame(finished: true);
                 continue;
             }
-
+    
             if (_gameState.IsBoardFull())
             {
                 Ui.DrawBoard(_gameState.GetBoard());
@@ -135,7 +187,7 @@ public class GameController
                 continue;
             }
         }
-
+    
         Console.WriteLine("\nMäng läbi! Vajuta suvalist klahvi, et väljuda.");
         Console.ReadKey();
     }

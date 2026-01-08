@@ -58,14 +58,36 @@ public class Menu
 
             if (userChoice == "q")
             {
-                menuRunning = false;
-                break;
+                // Handle 'q' key based on menu level
+                if (Level == EMenuLevel.Root)
+                {
+                    // Exit application from root menu
+                    menuRunning = false;
+                    break;
+                }
+                else
+                {
+                    // Navigate back to parent menu from submenu
+                    return "back";
+                }
             }
 
             if (MenuItems.TryGetValue(userChoice, out var menuItem))
             {
                 var result = menuItem.MethodToRun?.Invoke();
-                if (result == "q") menuRunning = false;
+                if (result == "q")
+                {
+                    // Menu item returned "q" - navigate back or exit based on level
+                    if (Level == EMenuLevel.Root)
+                    {
+                        menuRunning = false;
+                        break;
+                    }
+                    else
+                    {
+                        return "back";
+                    }
+                }
             }
             else
             {

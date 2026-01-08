@@ -8,6 +8,10 @@ public class GameBrain
     public string Player1Name { get; }
     public string Player2Name { get; }
     public bool NextMoveByBlue { get; set; } = true;
+    
+    // AI player instances for computer players
+    private readonly IAIPlayer? _player1AI;
+    private readonly IAIPlayer? _player2AI;
 
     public GameBrain(GameConfiguration configuration, string player1Name, string player2Name)
     {
@@ -15,6 +19,22 @@ public class GameBrain
         Player1Name = player1Name;
         Player2Name = player2Name;
         _gameBoard = new EBoardState[configuration.BoardHeight, configuration.BoardWidth];
+    }
+    
+    // Constructor for AI players - creates AI instances based on player types
+    public GameBrain(GameConfiguration configuration, string player1Name, string player2Name,
+                     EPlayerType player1Type, EPlayerType player2Type)
+    {
+        GameConfiguration = configuration;
+        Player1Name = player1Name;
+        Player2Name = player2Name;
+        _gameBoard = new EBoardState[configuration.BoardHeight, configuration.BoardWidth];
+        
+        // Create AI players if needed
+        if (player1Type == EPlayerType.Computer)
+            _player1AI = new MinimaxAI(5); // Default depth of 5
+        if (player2Type == EPlayerType.Computer)
+            _player2AI = new MinimaxAI(5); // Default depth of 5
     }
     
     public GameBrain(GameState savedState)
@@ -56,6 +76,10 @@ public class GameBrain
 
     public bool MakeMove(int column)
     {
+        // Validate column bounds
+        if (column < 0 || column >= GameConfiguration.BoardWidth)
+            return false;
+            
         for (int row = 0; row < GameConfiguration.BoardHeight; row++)
         {
             if (_gameBoard[row, column] == EBoardState.Empty)
@@ -66,6 +90,40 @@ public class GameBrain
             }
         }
         return false; // veerg täis
+    }
+    
+    /// <summary>
+    /// Gets the best move for the current AI player
+    /// </summary>
+    /// <returns>Column index for the best move, or -1 if no AI player is active</returns>
+    public int GetAIMove()
+    {
+        var aiPlayer = GetCurrentAIPlayer();
+        if (aiPlayer == null)
+            return -1;
+            
+        return aiPlayer.GetBestMove(this);
+    }
+    
+    /// <summary>
+    /// Checks if the current player is an AI
+    /// </summary>
+    /// <returns>True if current player is AI, false otherwise</returns>
+    public bool IsCurrentPlayerAI()
+    {
+        return GetCurrentAIPlayer() != null;
+    }
+    
+    /// <summary>
+    /// Gets the AI player instance for the current turn
+    /// </summary>
+    /// <returns>IAIPlayer instance or null if current player is human</returns>
+    private IAIPlayer? GetCurrentAIPlayer()
+    {
+        if (NextMoveByBlue)
+            return _player1AI; // Player 1 (Blue) is AI
+        else
+            return _player2AI; // Player 2 (Red) is AI
     }
 
     public List<(int x, int y)>? CheckWin()
@@ -103,6 +161,12 @@ public class GameBrain
 
             if (GameConfiguration.WrapAround)
                 nx = (nx + GameConfiguration.BoardWidth) % GameConfiguration.BoardWidth;
+            else
+            {
+                // For non-wrap-around boards, check bounds before accessing
+                if (nx < 0 || nx >= GameConfiguration.BoardWidth)
+                    return null;
+            }
 
             if (ny < 0 || ny >= GameConfiguration.BoardHeight)
                 return null;

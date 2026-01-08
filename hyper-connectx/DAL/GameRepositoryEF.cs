@@ -42,9 +42,21 @@ public class GameRepositoryEF : IRepository<GameState, GameSummary>
         var gameId = Guid.Parse(state.Id);
         var configId = Guid.Parse(state.ConfigurationId);
 
-        // Leia staatus (vaikimisi: Finished või InProgress)
+        // Leia või loo staatus (turvaline olemasolu kontroll)
+        var statusName = state.Status.ToString();
         var status = _dbContext.GameStatuses
-            .First(s => s.Name == state.Status.ToString());
+            .FirstOrDefault(s => s.Name == statusName);
+
+        if (status == null)
+        {
+            // Loo uus GameStatus, kui sellist veel pole
+            status = new GameStatusEntity
+            {
+                Name = statusName
+            };
+            _dbContext.GameStatuses.Add(status);
+            _dbContext.SaveChanges(); // Salvesta kohe, et saada ID
+        }
 
         var existingGame = _dbContext.Games
             .Include(g => g.Moves)
@@ -103,7 +115,14 @@ public class GameRepositoryEF : IRepository<GameState, GameSummary>
             _dbContext.ChangeTracker.Clear();
 
             // lae uuesti mäng EF trackimiseks
-            existingGame = _dbContext.Games.First(g => g.Id == gameId);
+            existingGame = _dbContext.Games
+                .Include(g => g.Moves)
+                .FirstOrDefault(g => g.Id == gameId);
+
+            if (existingGame == null)
+            {
+                throw new InvalidOperationException($"Game with ID {gameId} was deleted during update");
+            }
 
             existingGame.Moves = new List<MoveEntity>();
 

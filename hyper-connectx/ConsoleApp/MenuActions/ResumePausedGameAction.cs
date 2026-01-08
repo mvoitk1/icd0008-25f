@@ -27,7 +27,7 @@ namespace ConsoleApp.MenuActions;
                 Console.WriteLine("Pooleliolevaid mänge pole.");
                 Console.WriteLine("\nVajuta Enter, et naasta põhimenüüsse...");
                 Console.ReadLine();
-                return "";
+                return "q";
             }
 
             for (int i = 0; i < inProgress.Count; i++)
