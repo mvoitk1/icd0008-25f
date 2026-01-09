@@ -1,156 +1,171 @@
 @page
 @model WebApp.Pages.Game.PlayModel
 @{
-    ViewData["Title"] = "Game";
+    ViewData["Title"] = "Game Play";
 }
 
-<div class="container">
+<div class="container mt-4">
     <div class="row justify-content-center">
         <div class="col-md-10">
-            <div class="row">
-                <div class="col-md-8">
-                    <div class="card">
-                        <div class="card-header">
-                            <h4>@Model.GameState.Name</h4>
-                            <div class="d-flex justify-content-between">
-                                <span class="badge bg-primary">Player 1: @Model.GameState.Player1Name</span>
-                                <span class="badge bg-danger">Player 2: @Model.GameState.Player2Name</span>
-                                <span class="badge @(Model.GameBrain.NextMoveByBlue ? "bg-primary" : "bg-danger")">
-                                    Turn: @(Model.GameBrain.NextMoveByBlue ? Model.GameState.Player1Name : Model.GameState.Player2Name)
-                                </span>
+            <!-- Error Display -->
+            @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+            {
+                <div class="alert alert-danger" role="alert">
+                    <h4 class="alert-heading">Error</h4>
+                    <p>@Model.ErrorMessage</p>
+                    <hr>
+                    <div class="btn-group" role="group">
+                        <a asp-page="/Game/Resume" class="btn btn-secondary">Back to Games</a>
+                        <a asp-page="/Index" class="btn btn-primary">Home</a>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <!-- Game Board Section -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h4 class="mb-0">@Model.GameState.Name</h4>
+                    </div>
+                    <div class="card-body">
+                        <!-- Game Information -->
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <div class="row">
+                                    <div class="col-6">
+                                        <strong>Player 1 (Blue):</strong>
+                                        <span class="badge bg-primary">@Model.GameState.Player1Name</span>
+                                    </div>
+                                    <div class="col-6">
+                                        <strong>Player 2 (Red):</strong>
+                                        <span class="badge bg-danger">@Model.GameState.Player2Name</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="row">
+                                    <div class="col-4">
+                                        <strong>Current Player:</strong>
+                                        <span class="badge @(Model.GameState.NextMoveByBlue ? "bg-primary" : "bg-danger")">
+                                            @(Model.GameState.NextMoveByBlue ? Model.GameState.Player1Name : Model.GameState.Player2Name)
+                                        </span>
+                                    </div>
+                                    <div class="col-4">
+                                        <strong>Status:</strong>
+                                        <span class="badge @(Model.GameState.Status == BLL.GameStatus.InProgress ? "bg-primary" : "bg-success")">
+                                            @Model.GameState.Status
+                                        </span>
+                                    </div>
+                                    <div class="col-4">
+                                        <strong>Moves:</strong>
+                                        <span class="badge bg-info">@Model.GameState.Moves.Count</span>
+                                    </div>
+                                </div>
                             </div>
                         </div>
-                        <div class="card-body">
-                            <div id="game-board" class="text-center">
-                                @if (Model.GameState.Status == BLL.GameStatus.InProgress)
+
+                        <!-- Game Board -->
+                        <div class="text-center">
+                            <h5>Game Board (@Model.GameState.BoardWidth × @Model.GameState.BoardHeight)</h5>
+                            <div class="board-container mt-3" style="display: inline-block; border: 2px solid #333; padding: 10px; background-color: #f8f9fa;">
+                                @for (int y = Model.GameState.BoardHeight - 1; y >= 0; y--)
                                 {
-                                    <div class="mb-3">
-                                        <p class="lead">Current Turn: <strong>@(Model.GameBrain.NextMoveByBlue ? Model.GameState.Player1Name : Model.GameState.Player2Name)</strong></p>
-                                        @if (Model.IsCurrentPlayerAI)
+                                    <div class="row g-0">
+                                        @for (int x = 0; x < Model.GameState.BoardWidth; x++)
                                         {
-                                            <div class="alert alert-info">AI is thinking...</div>
+                                            var cellValue = Model.GameState.Board[y][x];
+                                            var cellClass = cellValue switch
+                                            {
+                                                1 => "bg-primary", // Blue
+                                                2 => "bg-danger",  // Red
+                                                _ => "bg-light"    // Empty
+                                            };
+                                            <div class="col p-1 border" style="width: 50px; height: 50px;">
+                                                <div class="w-100 h-100 rounded-circle @cellClass" 
+                                                     style="border: 1px solid #ccc; display: flex; align-items: center; justify-content: center;">
+                                                    @if (cellValue != 0)
+                                                    {
+                                                        <span class="text-white fw-bold">
+                                                            @(cellValue == 1 ? "🔵" : "🔴")
+                                                        </span>
+                                                    }
+                                                </div>
+                                            </div>
                                         }
                                     </div>
                                 }
-                                
-                                <div class="board-container">
-                                    @for (int y = Model.GameState.BoardHeight - 1; y >= 0; y--)
-                                    {
-                                        <div class="row board-row">
-                                            @for (int x = 0; x < Model.GameState.BoardWidth; x++)
-                                            {
-                                                var cellValue = Model.GameState.Board[y][x];
-                                                var cellClass = cellValue switch
-                                                {
-                                                    1 => "cell-blue",
-                                                    2 => "cell-red",
-                                                    _ => "cell-empty"
-                                                };
-                                                <div class="col cell @cellClass" data-row="@y" data-col="@x">
-                                                    @if (cellValue == 1)
-                                                    {
-                                                        <div class="piece blue"></div>
-                                                    }
-                                                    else if (cellValue == 2)
-                                                    {
-                                                        <div class="piece red"></div>
-                                                    }
-                                                </div>
-                                            }
-                                        </div>
-                                    }
-                                </div>
-                                
-                                <div class="column-buttons mt-3">
-                                    @for (int x = 0; x < Model.GameState.BoardWidth; x++)
-                                    {
-                                        <button class="btn btn-outline-secondary column-btn" data-column="@x">
-                                            Drop @x
-                                        </button>
-                                    }
-                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Game Configuration Info -->
+                        <div class="row mt-3">
+                            <div class="col-md-4">
+                                <strong>Win Condition:</strong> @Model.GameState.WinCondition in a row
+                            </div>
+                            <div class="col-md-4">
+                                <strong>Wrap Around:</strong> @(Model.GameState.WrapAround ? "Yes" : "No")
+                            </div>
+                            <div class="col-md-4">
+                                <strong>Created:</strong> @Model.GameState.SavedAt.ToString("yyyy-MM-dd HH:mm")
                             </div>
                         </div>
                     </div>
                 </div>
-                
-                <div class="col-md-4">
-                    <div class="card">
-                        <div class="card-header">
-                            <h5>Game Info</h5>
-                        </div>
-                        <div class="card-body">
-                            <p><strong>Board:</strong> @Model.GameState.BoardWidth x @Model.GameState.BoardHeight</p>
-                            <p><strong>Win Condition:</strong> @Model.GameState.WinCondition in a row</p>
-                            <p><strong>Wrap Around:</strong> @(Model.GameState.WrapAround ? "Yes" : "No")</p>
-                            <p><strong>Status:</strong> <span class="badge @(Model.GameState.Status == BLL.GameStatus.InProgress ? "bg-primary" : "bg-success")">@Model.GameState.Status</span></p>
+
+                <!-- Move Selection -->
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <h5 class="card-title">Make Your Move</h5>
+                        <form method="post" class="text-center">
+                            <input type="hidden" name="gameId" value="@Model.GameState.Id" />
                             
-                            <div class="mt-3">
-                                <h6>Game Moves</h6>
-                                <div class="moves-list" style="max-height: 200px; overflow-y: auto;">
-                                    @for (int i = 0; i < Model.GameState.Moves.Count; i++)
-                                    {
-                                        var move = Model.GameState.Moves[i];
-                                        <div class="move-item">
-                                            <span class="badge @(move.ByBlue ? "bg-primary" : "bg-danger")">
-                                                Move @(i + 1): @(move.ByBlue ? Model.GameState.Player1Name : Model.GameState.Player2Name)
-                                            </span>
-                                            <span>Column @move.Column</span>
-                                        </div>
-                                    }
+                            <!-- Game mode hidden fields for AI handling -->
+                            @if (!string.IsNullOrEmpty(Model.GameMode))
+                            {
+                                <input type="hidden" name="GameMode" value="@Model.GameMode" />
+                            }
+                            @if (!string.IsNullOrEmpty(Model.Player1Type))
+                            {
+                                <input type="hidden" name="Player1Type" value="@Model.Player1Type" />
+                            }
+                            @if (!string.IsNullOrEmpty(Model.Player2Type))
+                            {
+                                <input type="hidden" name="Player2Type" value="@Model.Player2Type" />
+                            }
+                            
+                            <div class="btn-group-vertical" role="group" aria-label="Column selection">
+                                @for (int col = 0; col < Model.GameState.BoardWidth; col++)
+                                {
+                                    <button type="submit"
+                                            name="column"
+                                            value="@col"
+                                            class="btn btn-outline-primary mb-2"
+                                            style="width: 60px; height: 40px; font-weight: bold;">
+                                        @col
+                                    </button>
+                                }
+                            </div>
+                            
+                            @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+                            {
+                                <div class="alert alert-danger mt-3" role="alert">
+                                    @Model.ErrorMessage
                                 </div>
-                            </div>
-                            
-                            <div class="mt-3">
-                                <a asp-page="/Game/Resume" class="btn btn-secondary">Back to Games</a>
-                                <form method="post" asp-page-handler="Save" class="d-inline">
-                                    <input type="hidden" name="id" value="@Model.GameState.Id" />
-                                    <button type="submit" class="btn btn-warning">Save Game</button>
-                                </form>
-                            </div>
+                            }
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Game Actions -->
+                <div class="card">
+                    <div class="card-body">
+                        <div class="btn-group" role="group">
+                            <a asp-page="/Game/Resume" class="btn btn-secondary">Back to Games</a>
+                            <a asp-page="/Index" class="btn btn-primary">Home</a>
                         </div>
                     </div>
                 </div>
-            </div>
+            }
         </div>
     </div>
 </div>
-
-@section Scripts {
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            const columnButtons = document.querySelectorAll('.column-btn');
-            const gameBoard = document.getElementById('game-board');
-            
-            columnButtons.forEach(button => {
-                button.addEventListener('click', function() {
-                    const column = this.getAttribute('data-column');
-                    makeMove(column);
-                });
-            });
-            
-            function makeMove(column) {
-                // Disable buttons during move
-                columnButtons.forEach(btn => btn.disabled = true);
-                
-                fetch('', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/x-www-form-urlencoded',
-                        'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value
-                    },
-                    body: `column=${column}`
-                })
-                .then(response => response.text())
-                .then(html => {
-                    // Reload the page to show updated state
-                    location.reload();
-                })
-                .catch(error => {
-                    console.error('Error:', error);
-                    columnButtons.forEach(btn => btn.disabled = false);
-                });
-            }
-        });
-    </script>
-}

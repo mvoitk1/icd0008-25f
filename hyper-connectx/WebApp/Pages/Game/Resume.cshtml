@@ -29,11 +29,11 @@
                                     <div class="d-flex gap-2">
                                         @if (game.Status == BLL.GameStatus.InProgress)
                                         {
-                                            <a asp-page="/Game/Play" asp-route-id="@game.Id" class="btn btn-primary">Resume</a>
+                                            <a asp-page="/Game/Play" asp-route-gameId="@game.Id" asp-route-GameMode="H2H" class="btn btn-primary">Resume</a>
                                         }
                                         else
                                         {
-                                            <a asp-page="/Game/Play" asp-route-id="@game.Id" class="btn btn-info">View</a>
+                                            <a asp-page="/Game/Play" asp-route-gameId="@game.Id" asp-route-GameMode="H2H" class="btn btn-info">View</a>
                                         }
                                         <form method="post" asp-page-handler="Delete" class="d-inline">
                                             <input type="hidden" name="id" value="@game.Id" />

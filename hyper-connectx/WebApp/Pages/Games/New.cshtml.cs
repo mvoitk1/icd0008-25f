@@ -76,7 +76,25 @@ public class NewModel : PageModel
             };
 
             var gameId = _gameRepository.Save(gameState);
-            return RedirectToPage("/Game/Play", new { id = gameId });
+            
+            // Determine game mode based on player types
+            string gameMode = (Game.Player1Type, Game.Player2Type) switch
+            {
+                (EPlayerType.Human, EPlayerType.Human) => "H2H",
+                (EPlayerType.Human, EPlayerType.Computer) => "H2AI",
+                (EPlayerType.Computer, EPlayerType.Human) => "H2AI",
+                (EPlayerType.Computer, EPlayerType.Computer) => "AI2AI",
+                _ => "H2H"
+            };
+            
+            // Redirect to Play page with game mode information
+            return RedirectToPage("/Game/Play", new
+            {
+                gameId = gameId,
+                GameMode = gameMode,
+                Player1Type = Game.Player1Type.ToString(),
+                Player2Type = Game.Player2Type.ToString()
+            });
         }
         catch (Exception ex)
         {

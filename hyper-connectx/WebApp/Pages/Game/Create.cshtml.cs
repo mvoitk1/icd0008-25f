@@ -62,7 +62,7 @@ public class CreateModel : PageModel
             };
 
             var gameId = _gameRepository.Save(gameState);
-            return RedirectToPage("/Game/Play", new { id = gameId });
+            return RedirectToPage("/Game/Play", new { gameId = gameId });
         }
         catch (Exception ex)
         {
