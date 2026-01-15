@@ -148,10 +148,11 @@ public class GameController
                 {
                     if (AskSaveBeforeExit())
                         SaveCurrentGame();
-    
+
                     Console.WriteLine("\nMäng lõpetatud.");
                     Thread.Sleep(1000);
-                    return;
+                    gameOver = true;
+                    continue;
                 }
     
                 if (!int.TryParse(input, out int col) || col < 1 || col > _gameState.GameConfiguration.BoardWidth)

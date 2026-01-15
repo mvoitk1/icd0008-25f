@@ -99,11 +99,13 @@ public class GameRepositoryEF : IRepository<GameState, GameSummary>
             }
             _dbContext.Games.Add(existingGame);
 
+#if DEBUG
             // DEBUG: validate which SQLite file is being used + concurrency token value on INSERT
             Console.WriteLine($"[GameRepositoryEF] SQLite DataSource: '{_dbContext.Database.GetDbConnection().DataSource}'");
             Console.WriteLine(
                 $"[GameRepositoryEF] Inserting game {existingGame.Id}: Version is " +
                 $"{(existingGame.Version == null ? "NULL" : $"len={existingGame.Version.Length}")}");
+#endif
 
             _dbContext.SaveChanges();
 
