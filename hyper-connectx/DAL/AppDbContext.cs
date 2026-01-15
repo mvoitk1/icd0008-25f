@@ -29,8 +29,19 @@ public class AppDbContext : DbContext
             relationship.DeleteBehavior = DeleteBehavior.Restrict;
         }
 
+        // Ensure rowversion/concurrency token is treated as store-generated.
+        // NOTE: SQLite doesn't auto-generate this column; keep it nullable to avoid NOT NULL constraint issues.
+        modelBuilder.Entity<GameEntity>()
+            .Property(g => g.Version)
+            .IsConcurrencyToken()
+            .ValueGeneratedOnAddOrUpdate();
+
         modelBuilder.Entity<MoveEntity>()
             .HasIndex(m => new { m.GameId, m.MoveNumber })
+            .IsUnique();
+
+        modelBuilder.Entity<MoveEntity>()
+            .HasIndex(m => new { m.GameId, m.ClientMoveId })
             .IsUnique();
 
         modelBuilder.Entity<GameTokenEntity>()

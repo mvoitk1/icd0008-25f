@@ -6,14 +6,197 @@
  * No dependency on BLL/DAL; purely DOM-driven.
  */
 (() => {
-    const boardEl = document.querySelector("[data-cx-board]");
-    if (!boardEl) return;
+    const onReady = (fn) => {
+        if (document.readyState === "loading") {
+            document.addEventListener("DOMContentLoaded", fn, { once: true });
+            return;
+        }
 
-    const cols = parseInt(boardEl.getAttribute("data-cols") || "0", 10);
-    const rows = parseInt(boardEl.getAttribute("data-rows") || "0", 10);
-    const status = (boardEl.getAttribute("data-status") || "").toLowerCase(); // "inprogress" / "finished"
-    const wrap = (boardEl.getAttribute("data-wrap") || "false").toLowerCase() === "true";
-    const connect = parseInt(boardEl.getAttribute("data-connect") || "0", 10);
+        fn();
+    };
+
+    onReady(() => {
+        const boardEl = document.querySelector("[data-cx-board]");
+        if (!boardEl) return;
+
+        const cols = parseInt(boardEl.getAttribute("data-cols") || "0", 10);
+        const rows = parseInt(boardEl.getAttribute("data-rows") || "0", 10);
+        const status = (boardEl.getAttribute("data-status") || "").toLowerCase(); // "inprogress" / "finished"
+        const wrap = (boardEl.getAttribute("data-wrap") || "false").toLowerCase() === "true";
+        const connect = parseInt(boardEl.getAttribute("data-connect") || "0", 10);
+
+        // --- Client idempotency ---
+    // Cache clientMoveId per user action (click), so:
+    // - If the same click causes multiple submits (double-submit, retries, network), the SAME id is reused.
+    // - Do NOT regenerate per submit.
+    const generateClientMoveId = () => {
+        if (window.crypto && typeof window.crypto.randomUUID === "function") {
+            return window.crypto.randomUUID();
+        }
+
+        // Fallback GUID v4-ish; sufficient as client-generated idempotency key.
+        const s4 = () => Math.floor((1 + Math.random()) * 0x10000).toString(16).substring(1);
+        return `${s4()}${s4()}-${s4()}-${s4()}-${s4()}-${s4()}${s4()}${s4()}`;
+    };
+
+    // Store idempotency ids in-memory per page instance (tab).
+    // Keyed by "action signature" so a single user click reuses same id if multiple submit events fire.
+    const moveIdCache = new Map();
+
+    const getActionSignature = (formEl) => {
+        // This is safe even if some are missing; it still prevents regenerating on the same action.
+        const gid = (formEl.querySelector('input[name="gameId"]') || {}).value || "";
+        const handler = formEl.getAttribute("data-handler") || formEl.getAttribute("asp-page-handler") || "";
+        const column = (formEl.querySelector('input[name="column"]') || {}).value || "";
+        const expectedMoveNumber = (formEl.querySelector('input[name="expectedMoveNumber"]') || {}).value || "";
+        return `${gid}|${handler}|${column}|${expectedMoveNumber}`;
+    };
+
+    const ensureClientMoveIdForForm = (formEl) => {
+        const input = formEl.querySelector('input[name="clientMoveId"]');
+        if (!input) return;
+
+        const existing = String(input.value || "").trim();
+        if (existing.length > 0) return;
+
+        const sig = getActionSignature(formEl);
+        const cached = moveIdCache.get(sig);
+        if (cached) {
+            input.value = cached;
+            return;
+        }
+
+        const id = generateClientMoveId();
+        moveIdCache.set(sig, id);
+        input.value = id;
+    };
+
+    // IMPORTANT: Use capture + non-passive so we can synchronously set hidden input before the request is built.
+    document.querySelectorAll("form[data-cx-moveform]").forEach((formEl) => {
+        formEl.addEventListener("submit", (e) => ensureClientMoveIdForForm(formEl), { capture: true });
+    });
+
+    // Also ensure on click (primary path) so we cache-per-click earlier than submit.
+    document.querySelectorAll('form[data-cx-moveform] button[type="submit"], form[data-cx-moveform] input[type="submit"]').forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+            const formEl = btn.closest("form");
+            if (formEl) ensureClientMoveIdForForm(formEl);
+        }, { capture: true });
+    });
+
+    // --- Live updates (active polling) ---
+    // RemoteLink only:
+    // - Poll regardless of whose turn it is
+    // - Baseline is initialized from the first /Games/State response (NOT from Razor-rendered DOM attributes),
+    //   because the server-rendered moveNumber can already be up-to-date and would prevent detecting changes.
+    // - Track lastSeenMove purely in JS.
+    // - Reload only when state.moveNumber !== lastSeenMove.
+    //
+    // Local games must NOT poll.
+    const isRemoteLink = (boardEl.getAttribute("data-remote") || "").toLowerCase() === "true";
+
+    // Mutable, per-tab baseline. MUST start as null and be set from the first /Games/State response.
+    let lastSeenMove = null;
+
+    if (isRemoteLink) {
+        const gid = (boardEl.getAttribute("data-gameid") || "").trim();
+        if (gid.length > 0) {
+            const pollIntervalMs = 1500;
+            let stopped = false;
+
+            const getPollToken = () => {
+                // Primary: query string (share link)
+                const url = new URL(window.location.href);
+                const fromUrl = (url.searchParams.get("t") || "").trim();
+                if (fromUrl.length > 0) return fromUrl;
+
+                // Fallback: data attribute (useful for cases where URL was altered by navigation)
+                return (boardEl.getAttribute("data-polltoken") || "").trim();
+            };
+
+            let didLogFetchError = false;
+
+            const tick = async () => {
+                if (stopped) return;
+
+                let httpStatus = null;
+                let returnedMoveNumber = null;
+
+                try {
+                    const t = getPollToken();
+
+                    // If token is absent, skip fetch, but keep ticking (token may appear after redirect/PRG).
+                    if (t.length === 0) return;
+
+                    const pollUrl = `/Games/State/${encodeURIComponent(gid)}?t=${encodeURIComponent(t)}&_ts=${Date.now()}`;
+
+                    const res = await fetch(pollUrl, {
+                        method: "GET",
+                        headers: { "Accept": "application/json" },
+                        cache: "no-store"
+                    });
+
+                    httpStatus = res.status;
+
+                    if (!res.ok) {
+                        // Log response body once for easier diagnosis
+                        if (!didLogFetchError) {
+                            didLogFetchError = true;
+                            let bodyText = "";
+                            try { bodyText = await res.text(); } catch { /* ignore */ }
+                            console.log("[cx][poll][fetch-failed]", { gameId: gid, status, httpStatus, responseText: bodyText });
+                        }
+
+                        console.log("[cx][poll][tick]", { gameId: gid, status, httpStatus, returnedMoveNumber, lastSeenMove });
+                        return;
+                    }
+
+                    const data = await res.json();
+                    const stateMoveNumberRaw = data && data.moveNumber != null ? data.moveNumber : null;
+                    const stateMoveNumber = parseInt(String(stateMoveNumberRaw ?? ""), 10);
+                    if (!Number.isFinite(stateMoveNumber)) {
+                        console.log("[cx][poll][tick]", { gameId: gid, status, httpStatus, returnedMoveNumber, lastSeenMove });
+                        return;
+                    }
+
+                    returnedMoveNumber = stateMoveNumber;
+
+                    // Initialize baseline from FIRST response.
+                    if (lastSeenMove === null) {
+                        lastSeenMove = stateMoveNumber;
+                        console.log("[cx][poll][tick]", { gameId: gid, status, httpStatus, returnedMoveNumber, lastSeenMove });
+                        return;
+                    }
+
+                    if (stateMoveNumber !== lastSeenMove) {
+                        console.log("[cx][poll][reload-triggered]", { gameId: gid, status, httpStatus, returnedMoveNumber, lastSeenMove });
+                        // update baseline to avoid reloading loops in case reload is blocked by browser
+                        lastSeenMove = stateMoveNumber;
+                        window.location.reload();
+                        return;
+                    }
+
+                    console.log("[cx][poll][tick]", { gameId: gid, status, httpStatus, returnedMoveNumber, lastSeenMove });
+                } catch (err) {
+                    if (!didLogFetchError) {
+                        didLogFetchError = true;
+                        console.log("[cx][poll][fetch-error]", { gameId: gid, status, httpStatus, returnedMoveNumber, lastSeenMove, error: String(err) });
+                    } else {
+                        console.log("[cx][poll][tick]", { gameId: gid, status, httpStatus, returnedMoveNumber, lastSeenMove });
+                    }
+                }
+            };
+
+            // Start immediately, then repeat.
+            tick();
+
+            const handle = setInterval(tick, pollIntervalMs);
+            window.addEventListener("beforeunload", () => {
+                stopped = true;
+                clearInterval(handle);
+            });
+        }
+    }
 
     const key = "cx:board:" + (boardEl.getAttribute("data-gameid") || "unknown");
 
@@ -181,4 +364,5 @@
 
         return null;
     }
+    });
 })();

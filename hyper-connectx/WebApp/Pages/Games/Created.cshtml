@@ -1,0 +1,34 @@
+@page "{gameId:guid}"
+@model WebApp.Pages.Games.CreatedModel
+@{
+    ViewData["Title"] = "Game created";
+}
+
+<h1>Game created</h1>
+
+@if (!string.IsNullOrWhiteSpace(Model.Error))
+{
+    <div class="alert alert-danger">@Model.Error</div>
+}
+else
+{
+    <p>
+        Share these links with the players. Each link contains a per-seat capability token in the URL (<code>t=...</code>).
+        Tokens are not stored in the database (only hashes).
+    </p>
+
+    <ul>
+        <li>
+            Blue / Seat0:
+            <a href="@Model.Seat1JoinUrl">@Model.Seat1JoinUrl</a>
+        </li>
+        <li>
+            Red / Seat1:
+            <a href="@Model.Seat2JoinUrl">@Model.Seat2JoinUrl</a>
+        </li>
+    </ul>
+
+    <p>
+        <a class="btn btn-secondary" asp-page="/Games/Resume">Back to games</a>
+    </p>
+}

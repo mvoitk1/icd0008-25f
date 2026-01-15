@@ -1,0 +1,16 @@
+@page "{gameId:guid}"
+@model WebApp.Pages.Games.JoinModel
+@{
+    ViewData["Title"] = "Join game";
+}
+
+<h1>Join game</h1>
+
+@if (!string.IsNullOrWhiteSpace(Model.Error))
+{
+    <div class="alert alert-danger">@Model.Error</div>
+}
+else
+{
+    <div class="alert alert-info">Joining…</div>
+}

@@ -43,6 +43,11 @@
         </div>
     </div>
 
+    @if (Model.ShowConflictBanner)
+    {
+        <div class="cx-alert" role="status">Game state changed, your move was not applied.</div>
+    }
+
     @if (!string.IsNullOrWhiteSpace(Model.Message))
     {
         <div class="cx-alert" role="status">@Model.Message</div>
@@ -54,11 +59,12 @@
                 <div class="cx-controls" style="--cols: @state.BoardWidth">
                     @for (var col = 0; col < state.BoardWidth; col++)
                     {
-                        <form method="post" asp-page-handler="Move" class="d-inline">
+                        <form method="post" asp-page-handler="Move" class="d-inline" data-cx-moveform>
                             <input type="hidden" name="gameId" value="@state.Id" />
+                            <input type="hidden" name="t" value="@(Model.EffectiveToken ?? "")" />
                             <input type="hidden" name="column" value="@col" />
-                            <input type="hidden" name="expectedMoveCount" value="@state.Moves.Count" />
-                            <input type="hidden" name="concurrencyToken" value="@state.ConcurrencyToken" />
+                            <input type="hidden" name="expectedMoveNumber" value="@state.Moves.Count" />
+                            <input type="hidden" name="clientMoveId" value="" />
                             <button class="cx-btn cx-btn--primary cx-colbtn" type="submit" disabled="@(canMove ? null : "disabled")" title="Drop in column @col">
                                 ▼
                             </button>
@@ -69,6 +75,10 @@
                 <div
                     class="cx-board"
                     data-cx-board
+                    data-movenumber="@state.Moves.Count"
+                    data-polltoken="@(Model.EffectiveToken ?? "")"
+                    data-remote="@(state.GameMode == BLL.EGameMode.RemoteLink ? "true" : "false")"
+                    data-finished="@(Model.IsFinished ? "true" : "false")"
                     data-gameid="@state.Id"
                     data-cols="@state.BoardWidth"
                     data-rows="@state.BoardHeight"
@@ -130,10 +140,11 @@
                 <div class="cx-actions">
                     @if (canAIMove)
                     {
-                        <form method="post" asp-page-handler="AIMove" class="d-inline">
+                        <form method="post" asp-page-handler="AIMove" class="d-inline" data-cx-moveform>
                             <input type="hidden" name="gameId" value="@state.Id" />
-                            <input type="hidden" name="expectedMoveCount" value="@state.Moves.Count" />
-                            <input type="hidden" name="concurrencyToken" value="@state.ConcurrencyToken" />
+                            <input type="hidden" name="t" value="@(Model.EffectiveToken ?? "")" />
+                            <input type="hidden" name="expectedMoveNumber" value="@state.Moves.Count" />
+                            <input type="hidden" name="clientMoveId" value="" />
                             <button class="cx-btn cx-btn--warn" type="submit">Step AI move</button>
                         </form>
                     }

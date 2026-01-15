@@ -39,6 +39,12 @@ public class NewModel : PageModel
         public EPlayerType Player1Type { get; set; } = EPlayerType.Human;
         public EPlayerType Player2Type { get; set; } = EPlayerType.Human;
 
+        /// <summary>
+        /// Mutually exclusive with <see cref="Player1Type"/>/<see cref="Player2Type"/>.
+        /// If selected, game is created as remote-link multiplayer with two join URLs.
+        /// </summary>
+        public bool HumanRemoteLink { get; set; }
+
         // Per-game override (requested): cylindrical / wrap-around toggle belongs to the New Game screen.
         public bool WrapAround { get; set; }
     }
@@ -91,6 +97,7 @@ public class NewModel : PageModel
             Player2Name = Input.Player2Name.Trim(),
             Player1Type = Input.Player1Type,
             Player2Type = Input.Player2Type,
+            GameMode = Input.HumanRemoteLink ? EGameMode.RemoteLink : EGameMode.Local,
             NextMoveByBlue = true,
             Status = GameStatus.InProgress,
             ConfigurationId = config.Id.ToString(),
@@ -103,22 +110,29 @@ public class NewModel : PageModel
 
         var gameId = _gameRepo.Save(state);
 
-// Multiplayer foundations (EF only): generate seat tokens, persist hashes, and show one-time join links.
-if (_dbContext != null)
-{
-    var gid = Guid.Parse(gameId);
-    var game = _dbContext.Games.First(g => g.Id == gid);
+        // Local flow must remain exactly as before.
+        if (!Input.HumanRemoteLink)
+        {
+            return RedirectToPage("/Games/Play", new { gameId });
+        }
 
-    // create and persist seat tokens (2 seats)
-    var (t1, t2) = MultiplayerTokenService.EnsureSeatTokensForNewGame(_dbContext, game);
-    _dbContext.SaveChanges();
+        // Remote-link flow (EF only): create two seat tokens and redirect to /Games/Created to show join links.
+        if (_dbContext == null)
+        {
+            // JSON provider has no DB tables for tokens; keep within strict scope by not enabling remote flow there.
+            ModelState.AddModelError(string.Empty, "Remote-link games require EF persistence provider.");
+            return Page();
+        }
 
-    Seat1Token = t1;
-    Seat2Token = t2;
+        var gameGuid = Guid.Parse(gameId);
 
-    return RedirectToPage("/Games/Created", new { gameId });
-}
+        var gameEntity = _dbContext.Games.First(g => g.Id == gameGuid);
+        var (seat1Token, seat2Token) = MultiplayerTokenService.EnsureSeatTokensForNewGame(_dbContext, gameEntity);
+        _dbContext.SaveChanges();
 
-return RedirectToPage("/Games/Play", new { gameId });
+        Seat1Token = seat1Token;
+        Seat2Token = seat2Token;
+
+        return RedirectToPage("/Games/Created", new { gameId = gameGuid });
     }
 }

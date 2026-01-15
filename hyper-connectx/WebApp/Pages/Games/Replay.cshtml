@@ -1,0 +1,134 @@
+@page "{gameId}"
+@model WebApp.Pages.Games.ReplayModel
+
+@{
+    ViewData["Title"] = "Replay";
+    var state = Model.State;
+
+    // Rendered board is Model.Board (projected for the selected step), NOT state.Board.
+    var board = Model.Board;
+
+    var step = Model.Step;
+    var maxStep = Model.MaxStep;
+
+    var statusLabel = "Finished";
+    var statusDetail = $"Replay move {step}/{maxStep}";
+}
+
+@section Styles
+{
+    <link rel="stylesheet" href="~/css/games-play.css" asp-append-version="true" />
+}
+
+<div class="cx-page">
+    <div class="cx-header">
+        <div>
+            <h1 class="cx-title">@state.Name (replay)</h1>
+            <p class="cx-subtitle">
+                <strong>@state.Player1Name</strong> <span class="cx-pill"><span class="cx-dot cx-dot--blue"></span>Blue</span> (@state.Player1Type)
+                <span class="mx-1">vs</span>
+                <strong>@state.Player2Name</strong> <span class="cx-pill"><span class="cx-dot cx-dot--red"></span>Red</span> (@state.Player2Type)
+            </p>
+        </div>
+
+        <div class="cx-breadcrumb">
+            <a class="cx-btn" asp-page="/History">Back to history</a>
+            <a class="cx-btn" asp-page="/Index">Back to start</a>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.Message))
+    {
+        <div class="cx-alert" role="status">@Model.Message</div>
+    }
+
+    <div class="cx-layout">
+        <div class="cx-panel cx-game">
+            <div class="cx-boardWrap">
+                <div class="cx-controls" style="--cols: @state.BoardWidth">
+                    @for (var col = 0; col < state.BoardWidth; col++)
+                    {
+                        <button class="cx-btn cx-btn--primary cx-colbtn" type="button" disabled="disabled" title="Replay is read-only">
+                            ▼
+                        </button>
+                    }
+                </div>
+
+                <div
+                    class="cx-board"
+                    data-cx-board
+                    data-gameid="@state.Id"
+                    data-cols="@state.BoardWidth"
+                    data-rows="@state.BoardHeight"
+                    data-status="@state.Status"
+                    data-connect="@state.WinCondition"
+                    data-wrap="@state.WrapAround"
+                    style="--cols: @state.BoardWidth; --rows: @state.BoardHeight">
+                    @for (var y = state.BoardHeight - 1; y >= 0; y--)
+                    {
+                        @for (var x = 0; x < state.BoardWidth; x++)
+                        {
+                            var v = board[y][x];
+                            var discClass = v == 1 ? "cx-disc cx-disc--blue" : v == 2 ? "cx-disc cx-disc--red" : "";
+                            <div class="cx-cell" data-x="@x" data-y="@y" data-v="@v" aria-label="Cell @x,@y">
+                                @if (v is 1 or 2)
+                                {
+                                    <div class="@discClass"></div>
+                                }
+                            </div>
+                        }
+                    }
+                </div>
+
+                <div class="cx-meta">
+                    Moves: <strong>@maxStep</strong>
+                </div>
+            </div>
+        </div>
+
+        <aside class="cx-panel">
+            <div class="cx-panel__body">
+                <dl class="cx-kv">
+                    <dt>Mode</dt>
+                    <dd><span class="cx-pill">Replay</span></dd>
+
+                    <dt>Status</dt>
+                    <dd>
+                        <span class="cx-pill">@statusLabel</span>
+                        <span class="ms-2 text-muted">@statusDetail</span>
+                    </dd>
+
+                    <dt>Board</dt>
+                    <dd>@state.BoardWidth × @state.BoardHeight</dd>
+
+                    <dt>Connect</dt>
+                    <dd>@state.WinCondition</dd>
+
+                    <dt>Wrap-around</dt>
+                    <dd>@(state.WrapAround ? "On" : "Off")</dd>
+                </dl>
+
+                <div class="cx-actions">
+                    <a class="cx-btn"
+                       asp-page="/Games/Replay"
+                       asp-route-gameId="@state.Id"
+                       asp-route-step="@(step - 1)"
+                       aria-disabled="@(step <= 0 ? "true" : "false")"
+                       tabindex="@(step <= 0 ? "-1" : "0")">Step back</a>
+
+                    <a class="cx-btn cx-btn--primary"
+                       asp-page="/Games/Replay"
+                       asp-route-gameId="@state.Id"
+                       asp-route-step="@(step + 1)"
+                       aria-disabled="@(step >= maxStep ? "true" : "false")"
+                       tabindex="@(step >= maxStep ? "-1" : "0")">Step forward</a>
+                </div>
+            </div>
+        </aside>
+    </div>
+</div>
+
+@section Scripts
+{
+    <script src="~/js/games-play.js" asp-append-version="true"></script>
+}

@@ -25,7 +25,10 @@ if (provider.Equals("EF", StringComparison.OrdinalIgnoreCase))
 
     builder.Services.AddDbContext<AppDbContext>(options =>
         options.UseSqlite(sqliteConnectionString, sqliteOptions =>
-            sqliteOptions.MigrationsAssembly(typeof(AppDbContext).Assembly.FullName))
+                sqliteOptions.MigrationsAssembly(typeof(AppDbContext).Assembly.FullName))
+            .EnableSensitiveDataLogging(builder.Environment.IsDevelopment())
+            .EnableDetailedErrors(builder.Environment.IsDevelopment())
+            .LogTo(Console.WriteLine, LogLevel.Information)
             .ConfigureWarnings(w => w.Ignore(RelationalEventId.PendingModelChangesWarning)));
 
     builder.Services.AddScoped<IRepository<GameConfiguration, string>, ConfigRepositoryEF>();

@@ -1,0 +1,42 @@
+@page
+@model WebApp.Pages.Games.Multiplayer.NewModel
+@{
+    ViewData["Title"] = "New Multiplayer Game";
+}
+
+<h1>New Multiplayer Game</h1>
+
+<p>Creates a game and returns two seat links. Open seat A in one tab and seat B in another tab.</p>
+
+<form method="post">
+    <div class="mb-3">
+        <label class="form-label">Game name</label>
+        <input class="form-control" asp-for="GameName" />
+    </div>
+
+    <button class="btn btn-primary" type="submit">Create</button>
+</form>
+
+@if (Model.Created)
+{
+    <hr />
+    <h2>Share links</h2>
+
+    <div class="mb-2">
+        <div><strong>Seat A</strong></div>
+        <code>@Model.SeatALink</code>
+    </div>
+
+    <div class="mb-2">
+        <div><strong>Seat B</strong></div>
+        <code>@Model.SeatBLink</code>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.SpectatorLink))
+    {
+        <div class="mb-2">
+            <div><strong>Spectator (read-only)</strong></div>
+            <code>@Model.SpectatorLink</code>
+        </div>
+    }
+}

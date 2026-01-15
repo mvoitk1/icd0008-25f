@@ -1,5 +1,11 @@
 namespace BLL;
 
+public enum EGameMode
+{
+    Local = 0,
+    RemoteLink = 1
+}
+
 public class GameState
 {
     public string Id { get; set; } = Guid.NewGuid().ToString();
@@ -13,6 +19,12 @@ public class GameState
     // Player types must persist for HW05/HW06 (Human/AI), without requiring new migrations.
     public EPlayerType Player1Type { get; set; } = EPlayerType.Human;
     public EPlayerType Player2Type { get; set; } = EPlayerType.Human;
+
+    /// <summary>
+    /// Explicit gameplay mode for the game (local vs remote-link multiplayer).
+    /// This must be persisted (EF + JSON) and must NOT be inferred at runtime.
+    /// </summary>
+    public EGameMode GameMode { get; set; } = EGameMode.Local;
 
     /// <summary>
     /// Optimistic concurrency token (EF: rowversion). WebApp echoes it back on POST.
@@ -37,4 +49,7 @@ public class GameMove
 {
     public int Column { get; set; }
     public bool ByBlue { get; set; }
+
+    // Client generated id (GUID) for idempotent move submission (WebApp).
+    public Guid ClientMoveId { get; set; }
 }

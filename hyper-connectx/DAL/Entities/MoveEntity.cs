@@ -18,6 +18,13 @@ public class MoveEntity : BaseEntity
     [Required]
     public bool IsBlue { get; set; }
 
+    /// <summary>
+    /// Client generated id (GUID) for idempotent move submission.
+    /// Unique per game (enforced via unique index).
+    /// </summary>
+    [Required]
+    public Guid ClientMoveId { get; set; }
+
     [Required]
     public DateTime Timestamp { get; set; } = DateTime.UtcNow;
 

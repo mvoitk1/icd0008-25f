@@ -29,11 +29,18 @@ public class GameEntity : BaseEntity
     public EPlayerType Player2Type { get; set; } = EPlayerType.Human;
 
     /// <summary>
-    /// Optimistic concurrency token (SQLite "rowversion" emulation).
-    /// Column name must be <c>Version</c> to match existing migrations/snapshot.
+    /// Explicit game mode for the game (local vs remote-link multiplayer).
+    /// This must be persisted and must NOT be inferred at runtime.
     /// </summary>
-    [Timestamp]
-    public byte[] Version { get; set; } = Array.Empty<byte>();
+    [Required]
+    public EGameMode GameMode { get; set; } = EGameMode.Local;
+
+        /// <summary>
+        /// Optimistic concurrency token (SQLite "rowversion" emulation).
+        /// Column name must be <c>Version</c> to match existing migrations/snapshot.
+        /// </summary>
+        [Timestamp]
+        public byte[]? Version { get; set; }
 
     [Required]
     public DateTime SavedAt { get; set; } = DateTime.UtcNow;

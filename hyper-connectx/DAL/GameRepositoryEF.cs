@@ -56,14 +56,8 @@ public class GameRepositoryEF : IRepository<GameState, GameSummary>
             _dbContext.SaveChanges();
         }
 
-        // Load game in a way that is safe for "replace children" updates.
-        // NOTE: Moves are NOT tracked on purpose - we always replace them.
         var existingGame = _dbContext.Games
             .FirstOrDefault(g => g.Id == gameId);
-
-        var existingMoves = _dbContext.Moves
-            .Where(m => m.GameId == gameId)
-            .ToList();
 
         if (existingGame == null)
         {
@@ -77,6 +71,12 @@ public class GameRepositoryEF : IRepository<GameState, GameSummary>
                 NextMoveByBlue = state.NextMoveByBlue,
                 Player1Type = state.Player1Type,
                 Player2Type = state.Player2Type,
+                GameMode = state.GameMode,
+
+                // Optimistic concurrency token ("rowversion" emulation).
+                // Keep nullable end-to-end; EF/SQLite will set a value on updates.
+                Version = null,
+
                 SavedAt = DateTime.UtcNow,
                 GameStatusId = status.Id,
                 ConfigurationId = configId
@@ -92,16 +92,25 @@ public class GameRepositoryEF : IRepository<GameState, GameSummary>
                     Column = m.Column,
                     Row = 0,
                     IsBlue = m.ByBlue,
+                    ClientMoveId = m.ClientMoveId == Guid.Empty ? Guid.NewGuid() : m.ClientMoveId,
                     Timestamp = DateTime.UtcNow,
                     GameId = existingGame.Id
                 });
             }
             _dbContext.Games.Add(existingGame);
 
+            // DEBUG: validate which SQLite file is being used + concurrency token value on INSERT
+            Console.WriteLine($"[GameRepositoryEF] SQLite DataSource: '{_dbContext.Database.GetDbConnection().DataSource}'");
+            Console.WriteLine(
+                $"[GameRepositoryEF] Inserting game {existingGame.Id}: Version is " +
+                $"{(existingGame.Version == null ? "NULL" : $"len={existingGame.Version.Length}")}");
+
             _dbContext.SaveChanges();
 
-            // Expose fresh concurrency token to caller
-            state.ConcurrencyToken = Convert.ToBase64String(existingGame.Version);
+            // Expose fresh concurrency token to caller (may be null on first insert)
+            state.ConcurrencyToken = existingGame.Version is null
+                ? null
+                : Convert.ToBase64String(existingGame.Version);
 
             return existingGame.Id.ToString();
         }
@@ -125,73 +134,55 @@ public class GameRepositoryEF : IRepository<GameState, GameSummary>
         existingGame.NextMoveByBlue = state.NextMoveByBlue;
         existingGame.Player1Type = state.Player1Type;
         existingGame.Player2Type = state.Player2Type;
+        existingGame.GameMode = state.GameMode;
         existingGame.SavedAt = DateTime.UtcNow;
         existingGame.GameStatusId = status.Id;
         existingGame.ConfigurationId = configId;
 
-        // Replace moves deterministically (avoid tracked nav issues).
-        _dbContext.Moves.RemoveRange(existingMoves);
+        // Idempotent + append-only move persistence:
+        // - State.Moves is authoritative in-memory, but only INSERT the delta (new moves).
+        // - If the caller retries the same move with same ClientMoveId, the unique index prevents duplicates.
+        var existingMoveCount = _dbContext.Moves.Count(m => m.GameId == existingGame.Id);
 
-        int moveNumber = 1;
-        foreach (var m in state.Moves)
+        if (state.Moves.Count < existingMoveCount)
         {
+            throw new InvalidOperationException("Cannot save: in-memory move count is behind persisted move count.");
+        }
+
+        for (var i = existingMoveCount; i < state.Moves.Count; i++)
+        {
+            var m = state.Moves[i];
+            var clientMoveId = m.ClientMoveId == Guid.Empty ? Guid.NewGuid() : m.ClientMoveId;
+
             _dbContext.Moves.Add(new MoveEntity
             {
                 Id = Guid.NewGuid(),
-                MoveNumber = moveNumber++,
+                GameId = existingGame.Id,
+                MoveNumber = i + 1,
                 Column = m.Column,
                 Row = 0,
                 IsBlue = m.ByBlue,
-                Timestamp = DateTime.UtcNow,
-                GameId = existingGame.Id
+                ClientMoveId = clientMoveId,
+                Timestamp = DateTime.UtcNow
             });
-        }
-
-        // DEBUG: capture EF tracking + concurrency token state right before saving
-        Console.WriteLine("=== GameRepositoryEF.Save() Debug: BEFORE SaveChanges ===");
-        Console.WriteLine(_dbContext.ChangeTracker.DebugView.LongView);
-        Console.WriteLine($"Tracked entries: {_dbContext.ChangeTracker.Entries().Count()}");
-
-        var trackedGame = _dbContext.ChangeTracker.Entries<GameEntity>().FirstOrDefault(e => e.Entity.Id == existingGame.Id);
-        if (trackedGame != null)
-        {
-            var prop = trackedGame.Property(e => e.Version);
-            var original = prop.OriginalValue;
-            var current = prop.CurrentValue;
-
-            Console.WriteLine($"GameEntity Id={existingGame.Id}");
-            Console.WriteLine($"GameEntity State={trackedGame.State}");
-            Console.WriteLine($"GameEntity Version.OriginalValue byteLen={(original == null ? -1 : original.Length)}");
-            Console.WriteLine($"GameEntity Version.CurrentValue byteLen={(current == null ? -1 : current.Length)}");
-        }
-        else
-        {
-            Console.WriteLine($"GameEntity Id={existingGame.Id} is NOT tracked (unexpected).");
-        }
-
-        var moveEntries = _dbContext.ChangeTracker.Entries<MoveEntity>().ToList();
-        Console.WriteLine($"Tracked MoveEntity entries={moveEntries.Count}");
-        foreach (var me in moveEntries)
-        {
-            Console.WriteLine($"MoveEntity Id={me.Entity.Id} GameId={me.Entity.GameId} MoveNumber={me.Entity.MoveNumber} State={me.State}");
         }
 
         try
         {
             _dbContext.SaveChanges();
         }
-        catch (DbUpdateConcurrencyException ex)
+        catch (DbUpdateConcurrencyException)
         {
-            Console.WriteLine("=== DbUpdateConcurrencyException CAUGHT in GameRepositoryEF.Save() ===");
-            Console.WriteLine($"Exception type: {ex.GetType().FullName}");
-            Console.WriteLine($"Message: {ex.Message}");
-            throw new InvalidOperationException("Concurrency conflict: game state was updated by another request.", ex);
+            // Let WebApp handle optimistic concurrency as a conflict banner + redirect.
+            throw;
         }
 
         // IMPORTANT: After SaveChanges, the context still holds the pre-update entity version.
         // Reload the game entity in THIS context to get the new Version value.
         _dbContext.Entry(existingGame).Reload();
-        state.ConcurrencyToken = Convert.ToBase64String(existingGame.Version);
+        state.ConcurrencyToken = existingGame.Version is null
+            ? null
+            : Convert.ToBase64String(existingGame.Version);
 
         return existingGame.Id.ToString();
     }
@@ -220,7 +211,10 @@ public class GameRepositoryEF : IRepository<GameState, GameSummary>
             NextMoveByBlue = entity.NextMoveByBlue,
             Player1Type = entity.Player1Type,
             Player2Type = entity.Player2Type,
-            ConcurrencyToken = Convert.ToBase64String(entity.Version),
+            GameMode = entity.GameMode,
+            ConcurrencyToken = entity.Version is null
+                ? null
+                : Convert.ToBase64String(entity.Version),
 
             BoardWidth = entity.Configuration.BoardWidth,
             BoardHeight = entity.Configuration.BoardHeight,
@@ -237,7 +231,8 @@ public class GameRepositoryEF : IRepository<GameState, GameSummary>
                 .Select(m => new GameMove
                 {
                     Column = m.Column,
-                    ByBlue = m.IsBlue
+                    ByBlue = m.IsBlue,
+                    ClientMoveId = m.ClientMoveId
                 })
                 .ToList()
         };
