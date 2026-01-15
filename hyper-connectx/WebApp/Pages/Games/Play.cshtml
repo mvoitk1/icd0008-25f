@@ -1,0 +1,169 @@
+@page "{gameId}"
+@model WebApp.Pages.Games.PlayModel
+
+@{
+    ViewData["Title"] = "Play";
+    var state = Model.State;
+    var brain = Model.Brain;
+
+    var canMove = state.Status == BLL.GameStatus.InProgress && !brain.IsCurrentPlayerAI();
+    var canAIMove = state.Status == BLL.GameStatus.InProgress && brain.IsCurrentPlayerAI();
+
+    var nextName = state.NextMoveByBlue ? state.Player1Name : state.Player2Name;
+    var nextIsBlue = state.NextMoveByBlue;
+
+    // Winner detection is not exposed by the model; keep UI safe:
+    // - show Finished / In Progress
+    // - for Finished, label as "Finished" (JS will attempt to highlight a win line; if it can't, no harm).
+    var statusLabel = state.Status == BLL.GameStatus.InProgress ? "In Progress" : "Finished";
+    var statusDetail = state.Status == BLL.GameStatus.InProgress
+        ? (canAIMove ? "AI turn" : "Your move")
+        : "Game over";
+}
+
+@section Styles
+{
+    <link rel="stylesheet" href="~/css/games-play.css" asp-append-version="true" />
+}
+
+<div class="cx-page">
+    <div class="cx-header">
+        <div>
+            <h1 class="cx-title">@state.Name</h1>
+            <p class="cx-subtitle">
+                <strong>@state.Player1Name</strong> <span class="cx-pill"><span class="cx-dot cx-dot--blue"></span>Blue</span> (@state.Player1Type)
+                <span class="mx-1">vs</span>
+                <strong>@state.Player2Name</strong> <span class="cx-pill"><span class="cx-dot cx-dot--red"></span>Red</span> (@state.Player2Type)
+            </p>
+        </div>
+
+        <div class="cx-breadcrumb">
+            <a class="cx-btn" asp-page="/Games/Resume">Back to games</a>
+            <a class="cx-btn" asp-page="/Index">Back to start</a>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.Message))
+    {
+        <div class="cx-alert" role="status">@Model.Message</div>
+    }
+
+    <div class="cx-layout">
+        <div class="cx-panel cx-game">
+            <div class="cx-boardWrap">
+                <div class="cx-controls" style="--cols: @state.BoardWidth">
+                    @for (var col = 0; col < state.BoardWidth; col++)
+                    {
+                        <form method="post" asp-page-handler="Move" class="d-inline">
+                            <input type="hidden" name="gameId" value="@state.Id" />
+                            <input type="hidden" name="column" value="@col" />
+                            <input type="hidden" name="expectedMoveCount" value="@state.Moves.Count" />
+                            <input type="hidden" name="concurrencyToken" value="@state.ConcurrencyToken" />
+                            <button class="cx-btn cx-btn--primary cx-colbtn" type="submit" disabled="@(canMove ? null : "disabled")" title="Drop in column @col">
+                                ▼
+                            </button>
+                        </form>
+                    }
+                </div>
+
+                <div
+                    class="cx-board"
+                    data-cx-board
+                    data-gameid="@state.Id"
+                    data-cols="@state.BoardWidth"
+                    data-rows="@state.BoardHeight"
+                    data-status="@state.Status"
+                    data-connect="@state.WinCondition"
+                    data-wrap="@state.WrapAround"
+                    style="--cols: @state.BoardWidth; --rows: @state.BoardHeight">
+                    @for (var y = state.BoardHeight - 1; y >= 0; y--)
+                    {
+                        @for (var x = 0; x < state.BoardWidth; x++)
+                        {
+                            var cell = state.Board[y][x];
+                            var v = cell;
+                            var discClass = v == 1 ? "cx-disc cx-disc--blue" : v == 2 ? "cx-disc cx-disc--red" : "";
+                            <div class="cx-cell" data-x="@x" data-y="@y" data-v="@v" aria-label="Cell @x,@y">
+                                @if (v is 1 or 2)
+                                {
+                                    <div class="@discClass"></div>
+                                }
+                            </div>
+                        }
+                    }
+                </div>
+
+                <div class="cx-meta">
+                    Moves: <strong>@state.Moves.Count</strong>
+                </div>
+            </div>
+        </div>
+
+        <aside class="cx-panel">
+            <div class="cx-panel__body">
+                <dl class="cx-kv">
+                    <dt>Status</dt>
+                    <dd>
+                        <span class="cx-pill">@statusLabel</span>
+                        <span class="ms-2 text-muted">@statusDetail</span>
+                    </dd>
+
+                    <dt>Turn</dt>
+                    <dd>
+                        <span class="cx-pill">
+                            <span class="cx-dot @(nextIsBlue ? "cx-dot--blue" : "cx-dot--red")"></span>
+                            @nextName
+                        </span>
+                        @if (canAIMove)
+                        {
+                            <span class="ms-2 cx-pill">AI turn</span>
+                        }
+                    </dd>
+
+                    <dt>Board</dt>
+                    <dd>@state.BoardWidth × @state.BoardHeight</dd>
+
+                    <dt>Connect</dt>
+                    <dd>@state.WinCondition</dd>
+                </dl>
+
+                <div class="cx-actions">
+                    @if (canAIMove)
+                    {
+                        <form method="post" asp-page-handler="AIMove" class="d-inline">
+                            <input type="hidden" name="gameId" value="@state.Id" />
+                            <input type="hidden" name="expectedMoveCount" value="@state.Moves.Count" />
+                            <input type="hidden" name="concurrencyToken" value="@state.ConcurrencyToken" />
+                            <button class="cx-btn cx-btn--warn" type="submit">Step AI move</button>
+                        </form>
+                    }
+                </div>
+
+                @if (Model.IsFinished)
+                {
+                    <hr class="my-3" />
+
+                    <div class="cx-actions">
+                        <form method="post" asp-page="/Games/New" class="d-inline">
+                            <input type="hidden" name="Input.Name" value="@Model.PlayAgainInput.Name" />
+                            <input type="hidden" name="Input.ConfigurationId" value="@Model.PlayAgainInput.ConfigurationId" />
+                            <input type="hidden" name="Input.Player1Name" value="@Model.PlayAgainInput.Player1Name" />
+                            <input type="hidden" name="Input.Player2Name" value="@Model.PlayAgainInput.Player2Name" />
+                            <input type="hidden" name="Input.Player1Type" value="@Model.PlayAgainInput.Player1Type" />
+                            <input type="hidden" name="Input.Player2Type" value="@Model.PlayAgainInput.Player2Type" />
+                            <button class="cx-btn cx-btn--primary" type="submit">Play again</button>
+                        </form>
+
+                        <a class="cx-btn" asp-page="/Games/Resume">Back to games</a>
+                        <a class="cx-btn" asp-page="/Index">Back to start</a>
+                    </div>
+                }
+            </div>
+        </aside>
+    </div>
+</div>
+
+@section Scripts
+{
+    <script src="~/js/games-play.js" asp-append-version="true"></script>
+}

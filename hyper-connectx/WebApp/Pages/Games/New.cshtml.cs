@@ -2,137 +2,101 @@ using BLL;
 using DAL;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.AspNetCore.Mvc.Rendering;
-using System.ComponentModel.DataAnnotations;
 
 namespace WebApp.Pages.Games;
 
 public class NewModel : PageModel
 {
-    private readonly IRepository<GameConfiguration, string> _configRepository;
-    private readonly IRepository<GameState, GameSummary> _gameRepository;
+    private readonly IRepository<GameConfiguration, string> _configRepo;
+    private readonly IRepository<GameState, GameSummary> _gameRepo;
 
-    public NewModel(
-        IRepository<GameConfiguration, string> configRepository,
-        IRepository<GameState, GameSummary> gameRepository)
+    public NewModel(IRepository<GameConfiguration, string> configRepo, IRepository<GameState, GameSummary> gameRepo)
     {
-        _configRepository = configRepository;
-        _gameRepository = gameRepository;
+        _configRepo = configRepo;
+        _gameRepo = gameRepo;
     }
 
+    public List<(string id, string name)> Configurations { get; private set; } = new();
+
     [BindProperty]
-    public GameInputModel Game { get; set; } = new();
+    public InputModel Input { get; set; } = new();
 
-    public List<SelectListItem> Configurations { get; set; } = new();
-    public GameConfiguration? SelectedConfiguration { get; set; } = null;
-
-    public void OnGet(string? configId = null)
+    public class InputModel
     {
-        LoadConfigurations();
-        
-        if (!string.IsNullOrEmpty(configId))
+        public string? Name { get; set; }
+
+        public string? ConfigurationId { get; set; }
+
+        public string Player1Name { get; set; } = "Player 1";
+        public string Player2Name { get; set; } = "Player 2";
+
+        public EPlayerType Player1Type { get; set; } = EPlayerType.Human;
+        public EPlayerType Player2Type { get; set; } = EPlayerType.Human;
+
+        // Per-game override (requested): cylindrical / wrap-around toggle belongs to the New Game screen.
+        public bool WrapAround { get; set; }
+    }
+
+    public void OnGet()
+    {
+        Configurations = _configRepo.List().Select(x => (x.id, x.Item2)).ToList();
+        if (string.IsNullOrWhiteSpace(Input.ConfigurationId) && Configurations.Count > 0)
         {
-            try
-            {
-                SelectedConfiguration = _configRepository.Load(configId);
-                Game.ConfigurationId = configId;
-            }
-            catch
-            {
-                // Configuration not found, will be handled in validation
-            }
+            Input.ConfigurationId = Configurations[0].id;
         }
     }
 
     public IActionResult OnPost()
     {
-        if (!ModelState.IsValid)
+        Configurations = _configRepo.List().Select(x => (x.id, x.Item2)).ToList();
+
+        if (string.IsNullOrWhiteSpace(Input.ConfigurationId))
         {
-            LoadConfigurations();
+            ModelState.AddModelError(nameof(Input.ConfigurationId), "Configuration is required.");
             return Page();
         }
 
-        if (string.IsNullOrEmpty(Game.ConfigurationId))
-        {
-            ModelState.AddModelError("Game.ConfigurationId", "Please select a game configuration.");
-            LoadConfigurations();
-            return Page();
-        }
+        var config = _configRepo.Load(Input.ConfigurationId);
 
-        try
+        // Wrap-around is a per-game setting. For EF persistence, the game reads wrap-around from its linked configuration.
+        // To keep the setting locked per game without changing the database schema, we clone the configuration when needed.
+        if (config.WrapAround != Input.WrapAround)
         {
-            var config = _configRepository.Load(Game.ConfigurationId);
-            var gameState = new GameState
+            var cloned = new GameConfiguration
             {
-                Name = $"{Game.Player1Name} vs {Game.Player2Name}",
-                Player1Name = Game.Player1Name,
-                Player2Name = Game.Player2Name,
+                Id = Guid.Empty,
+                Name = config.Name + " (wrap " + (Input.WrapAround ? "on" : "off") + ")",
                 BoardWidth = config.BoardWidth,
                 BoardHeight = config.BoardHeight,
                 WinCondition = config.WinCondition,
-                WrapAround = config.WrapAround,
-                ConfigurationId = config.Id.ToString(),
-                Status = GameStatus.InProgress
+                WrapAround = Input.WrapAround
             };
 
-            var gameId = _gameRepository.Save(gameState);
-            
-            // Determine game mode based on player types
-            string gameMode = (Game.Player1Type, Game.Player2Type) switch
-            {
-                (EPlayerType.Human, EPlayerType.Human) => "H2H",
-                (EPlayerType.Human, EPlayerType.Computer) => "H2AI",
-                (EPlayerType.Computer, EPlayerType.Human) => "H2AI",
-                (EPlayerType.Computer, EPlayerType.Computer) => "AI2AI",
-                _ => "H2H"
-            };
-            
-            // Redirect to Play page with game mode information
-            return RedirectToPage("/Game/Play", new
-            {
-                gameId = gameId,
-                GameMode = gameMode,
-                Player1Type = Game.Player1Type.ToString(),
-                Player2Type = Game.Player2Type.ToString()
-            });
+            var newConfigId = _configRepo.Save(cloned);
+            config = _configRepo.Load(newConfigId);
         }
-        catch (Exception ex)
+
+        var state = new GameState
         {
-            ModelState.AddModelError(string.Empty, $"Error creating game: {ex.Message}");
-            LoadConfigurations();
-            return Page();
-        }
+            Id = Guid.NewGuid().ToString(),
+            Name = string.IsNullOrWhiteSpace(Input.Name) ? "New Game" : Input.Name.Trim(),
+            SavedAt = DateTime.UtcNow,
+            Player1Name = Input.Player1Name.Trim(),
+            Player2Name = Input.Player2Name.Trim(),
+            Player1Type = Input.Player1Type,
+            Player2Type = Input.Player2Type,
+            NextMoveByBlue = true,
+            Status = GameStatus.InProgress,
+            ConfigurationId = config.Id.ToString(),
+            BoardWidth = config.BoardWidth,
+            BoardHeight = config.BoardHeight,
+            WinCondition = config.WinCondition,
+            WrapAround = Input.WrapAround, // override per game
+            Moves = new List<GameMove>()
+        };
+
+        var gameId = _gameRepo.Save(state);
+
+        return RedirectToPage("/Games/Play", new { gameId });
     }
-
-    private void LoadConfigurations()
-    {
-        var configs = _configRepository.List();
-        Configurations = configs
-            .Select(c => new SelectListItem
-            {
-                Value = c.id,
-                Text = c.Item2
-            })
-            .ToList();
-    }
-}
-
-public class GameInputModel
-{
-    [Required]
-    [Display(Name = "Player 1 Name")]
-    [StringLength(50, ErrorMessage = "Player name cannot exceed 50 characters")]
-    public string Player1Name { get; set; } = "Player 1";
-
-    [Required]
-    [Display(Name = "Player 2 Name")]
-    [StringLength(50, ErrorMessage = "Player name cannot exceed 50 characters")]
-    public string Player2Name { get; set; } = "Player 2";
-
-    [Required]
-    [Display(Name = "Game Configuration")]
-    public string ConfigurationId { get; set; } = string.Empty;
-
-    public EPlayerType Player1Type { get; set; } = EPlayerType.Human;
-    public EPlayerType Player2Type { get; set; } = EPlayerType.Human;
 }

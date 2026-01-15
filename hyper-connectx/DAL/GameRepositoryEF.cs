@@ -57,9 +57,14 @@ public class GameRepositoryEF : IRepository<GameState, GameSummary>
             _dbContext.SaveChanges();
         }
 
+        // Load game in a way that is safe for "replace children" updates.
+        // NOTE: Moves are NOT tracked on purpose - we always replace them.
         var existingGame = _dbContext.Games
-            .Include(g => g.Moves)
             .FirstOrDefault(g => g.Id == gameId);
+
+        var existingMoves = _dbContext.Moves
+            .Where(m => m.GameId == gameId)
+            .ToList();
 
         if (existingGame == null)
         {
@@ -104,9 +109,15 @@ public class GameRepositoryEF : IRepository<GameState, GameSummary>
         }
 
         // UPDATE (optimistic concurrency)
-        if (!string.IsNullOrWhiteSpace(state.ConcurrencyToken))
+        // IMPORTANT: Base64("") is a valid token for an empty rowversion (SQLite defaultValue: new byte[0]).
+        // Using IsNullOrWhiteSpace() skips setting OriginalValue, which can make EF use NULL as the original
+        // and produce: WHERE Version = NULL (updates 0 rows => DbUpdateConcurrencyException).
+        if (state.ConcurrencyToken is not null)
         {
-            var original = Convert.FromBase64String(state.ConcurrencyToken);
+            var original = state.ConcurrencyToken.Length == 0
+                ? Array.Empty<byte>()
+                : Convert.FromBase64String(state.ConcurrencyToken);
+
             _dbContext.Entry(existingGame).Property(e => e.Version).OriginalValue = original;
         }
 
@@ -120,14 +131,13 @@ public class GameRepositoryEF : IRepository<GameState, GameSummary>
         existingGame.GameStatusId = status.Id;
         existingGame.ConfigurationId = configId;
 
-        // Replace moves deterministically
-        _dbContext.Moves.RemoveRange(existingGame.Moves);
-        existingGame.Moves.Clear();
+        // Replace moves deterministically (avoid tracked nav issues).
+        _dbContext.Moves.RemoveRange(existingMoves);
 
         int moveNumber = 1;
         foreach (var m in state.Moves)
         {
-            existingGame.Moves.Add(new MoveEntity
+            _dbContext.Moves.Add(new MoveEntity
             {
                 Id = Guid.NewGuid(),
                 MoveNumber = moveNumber++,
@@ -139,15 +149,50 @@ public class GameRepositoryEF : IRepository<GameState, GameSummary>
             });
         }
 
+        // DEBUG: capture EF tracking + concurrency token state right before saving
+        Console.WriteLine("=== GameRepositoryEF.Save() Debug: BEFORE SaveChanges ===");
+        Console.WriteLine(_dbContext.ChangeTracker.DebugView.LongView);
+        Console.WriteLine($"Tracked entries: {_dbContext.ChangeTracker.Entries().Count()}");
+
+        var trackedGame = _dbContext.ChangeTracker.Entries<GameEntity>().FirstOrDefault(e => e.Entity.Id == existingGame.Id);
+        if (trackedGame != null)
+        {
+            var prop = trackedGame.Property(e => e.Version);
+            var original = prop.OriginalValue;
+            var current = prop.CurrentValue;
+
+            Console.WriteLine($"GameEntity Id={existingGame.Id}");
+            Console.WriteLine($"GameEntity State={trackedGame.State}");
+            Console.WriteLine($"GameEntity Version.OriginalValue byteLen={(original == null ? -1 : original.Length)}");
+            Console.WriteLine($"GameEntity Version.CurrentValue byteLen={(current == null ? -1 : current.Length)}");
+        }
+        else
+        {
+            Console.WriteLine($"GameEntity Id={existingGame.Id} is NOT tracked (unexpected).");
+        }
+
+        var moveEntries = _dbContext.ChangeTracker.Entries<MoveEntity>().ToList();
+        Console.WriteLine($"Tracked MoveEntity entries={moveEntries.Count}");
+        foreach (var me in moveEntries)
+        {
+            Console.WriteLine($"MoveEntity Id={me.Entity.Id} GameId={me.Entity.GameId} MoveNumber={me.Entity.MoveNumber} State={me.State}");
+        }
+
         try
         {
             _dbContext.SaveChanges();
         }
         catch (DbUpdateConcurrencyException ex)
         {
+            Console.WriteLine("=== DbUpdateConcurrencyException CAUGHT in GameRepositoryEF.Save() ===");
+            Console.WriteLine($"Exception type: {ex.GetType().FullName}");
+            Console.WriteLine($"Message: {ex.Message}");
             throw new InvalidOperationException("Concurrency conflict: game state was updated by another request.", ex);
         }
 
+        // IMPORTANT: After SaveChanges, the context still holds the pre-update entity version.
+        // Reload the game entity in THIS context to get the new Version value.
+        _dbContext.Entry(existingGame).Reload();
         state.ConcurrencyToken = Convert.ToBase64String(existingGame.Version);
 
         return existingGame.Id.ToString();

@@ -1,0 +1,26 @@
+@page
+@model WebApp.Pages.HowToPlayModel
+
+@{
+    ViewData["Title"] = "How to play";
+}
+
+<h1>How to play</h1>
+
+<p>
+    Connect X is a generalized Connect Four.
+</p>
+
+<ul>
+    <li>Players take turns dropping a piece into a column.</li>
+    <li>The piece falls to the lowest empty cell in that column.</li>
+    <li>The winner is the first player to connect <strong>X</strong> pieces in a row (horizontal, vertical, or diagonal).</li>
+</ul>
+
+<p>
+    Some configurations can enable <strong>wrap-around</strong>, where the board edges connect.
+</p>
+
+<p>
+    <a class="btn btn-secondary" asp-page="/Index">Back to menu</a>
+</p>

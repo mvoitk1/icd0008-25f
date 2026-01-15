@@ -1,0 +1,48 @@
+@page
+@model WebApp.Pages.Games.ResumeModel
+
+@{
+    ViewData["Title"] = "Resume";
+}
+
+<h1>Saved Games</h1>
+
+@if (!string.IsNullOrWhiteSpace(Model.Message))
+{
+    <div class="alert alert-info">@Model.Message</div>
+}
+
+<p>
+    <a class="btn btn-primary" asp-page="/Games/New">New game</a>
+</p>
+
+<table class="table table-striped">
+    <thead>
+    <tr>
+        <th>Name</th>
+        <th>Players</th>
+        <th>Status</th>
+        <th>Saved</th>
+        <th></th>
+    </tr>
+    </thead>
+    <tbody>
+    @foreach (var g in Model.Games)
+    {
+        <tr>
+            <td>@g.summary.Name</td>
+            <td>@g.summary.Player1 vs @g.summary.Player2</td>
+            <td>@g.summary.Status</td>
+            <td>@g.summary.SavedAt.ToString("u")</td>
+            <td class="text-end">
+                <a class="btn btn-sm btn-success" asp-page="/Games/Play" asp-route-gameId="@g.id">Open</a>
+
+                <form method="post" asp-page-handler="Delete" class="d-inline">
+                    <input type="hidden" name="gameId" value="@g.id" />
+                    <button class="btn btn-sm btn-danger" type="submit">Delete</button>
+                </form>
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>

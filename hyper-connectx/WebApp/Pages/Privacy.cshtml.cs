@@ -1,7 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
-namespace WebApplication1.Pages;
+namespace WebApp.Pages;
 
 public class PrivacyModel : PageModel
 {
@@ -9,3 +9,4 @@ public class PrivacyModel : PageModel
     {
     }
 }
+

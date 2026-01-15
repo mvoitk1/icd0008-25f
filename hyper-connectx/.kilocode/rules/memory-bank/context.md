@@ -2,20 +2,24 @@
 
 ## Current Work Focus
 
-Creating detailed implementation plan for Homework 05 (Console AI Extension) and Homework 06 (Web Application). The project foundation is complete with layered architecture, configurable game logic, and dual persistence (JSON + EF/SQLite). Ready to integrate AI opponent using Minimax algorithm with alpha-beta pruning and build ASP.NET Core web application.
+Implementing Homework 06 web application features: Razor Pages game lifecycle under `/Games/*`, stateless per-request gameplay driven by persisted `GameState`, and robust persistence switching + optimistic concurrency.
 
 ## Recent Changes
 
-- Completed Homework 04: Extended persistence with Entity Framework Core and SQLite using interface-based repository pattern
-- Established seamless switching between file-based (JSON) and database-backed storage
-- Added EF migrations and entities for games, configurations, moves, and statuses
-- Updated console app to use EF repositories by default
+- Added `WebApp` Razor Pages project and wired it to shared `BLL`/`DAL` (no duplicated game rules, no static game state).
+- Implemented canonical game pages:
+  - `/Games/New` create game with persisted player types.
+  - `/Games/Resume` list/delete games (PRG).
+  - `/Games/Play/{gameId}` play/view game with PRG, bounds checks, and finished-game move disabling.
+- Implemented persistence provider switching via config in WebApp using `Persistence:Provider = EF|JSON`.
+- Ensured at least one default configuration exists in WebApp startup (bootstraps `BLL.DefaultGameConfigs.Classic` into repository, EF/JSON).
+- Added configuration UI for WebApp:
+  - `/Configs` list + delete configurations.
+  - `/Configs/New` create new board configuration.
+- Updated WebApp home page to match console menu options (start, config, resume, history, configurations, how-to).
+- Accessibility/UX: improved color contrast (AA-friendly) on light pages and ensured `/Games/Play` dark theme never renders light text on a light background.
 
 ## Next Steps
 
-- Implement full AI opponent using Minimax algorithm with alpha-beta pruning
-- Support all gameplay combinations: H2H, H2AI, AI2AI
-- Ensure AI integrates with existing game brain and respects configurable rules
-- Build ASP.NET Core Razor Pages web application supporting unlimited parallel games and users
-- Reuse existing BLL, DAL, and other libraries in web application
-- Enable all gameplay modes in web interface
+- UX polish (board styling, clearer winner/draw messaging).
+- Implement a real `/History` page listing finished games from persistence (current placeholder).

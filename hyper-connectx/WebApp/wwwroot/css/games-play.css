@@ -1,0 +1,313 @@
+/* Page-scoped styling for /Games/Play */
+:root {
+    /* Light theme (requested):
+       - Light page/background surfaces
+       - Dark text everywhere
+       - Keep board styling/animations EXACTLY as-is (do not change board/cell/disc rules below). */
+    --cx-bg: #f5f6f8;          /* light gray page backdrop */
+    --cx-surface: #ffffff;     /* panels */
+    --cx-surface-2: #f3f4f6;   /* pills/secondary surfaces */
+    --cx-border: rgba(17, 24, 39, 0.14);
+
+    /* Text colors for light UI */
+    --cx-text: #222;
+    --cx-muted: #333;
+    --cx-subtle: #4b5563;
+
+    /* Accent (kept, but should not push into dark-mode look) */
+    --cx-accent: #0f766e;
+
+    --cx-blue: #3b82f6;
+    --cx-red: #ef4444;
+    --cx-hole: rgba(0, 0, 0, 0.45);
+
+    --cx-board: #1d4ed8;
+    --cx-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+}
+
+.cx-page {
+    background: var(--cx-bg);
+    color: var(--cx-text);
+}
+
+.cx-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+    margin-bottom: 1rem;
+}
+
+.cx-title {
+    margin: 0;
+    font-size: clamp(1.25rem, 1.2rem + 0.6vw, 1.75rem);
+    font-weight: 850;
+    letter-spacing: -0.02em;
+
+    /* Subtle dark green title (requested) */
+    color: var(--cx-accent);
+    text-shadow: none;
+}
+
+.cx-subtitle {
+    margin: 0.25rem 0 0;
+    color: var(--cx-muted);
+    line-height: 1.35;
+}
+
+.cx-breadcrumb {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.cx-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+}
+
+@media (min-width: 992px) {
+    .cx-layout {
+        grid-template-columns: minmax(0, 1fr) 340px;
+        align-items: start;
+    }
+}
+
+.cx-panel {
+    background: var(--cx-surface);
+    border: 1px solid var(--cx-border);
+    border-radius: 14px;
+    box-shadow: var(--cx-shadow);
+}
+
+.cx-panel__body {
+    padding: 1rem;
+}
+
+.cx-kv {
+    display: grid;
+    grid-template-columns: 110px minmax(0, 1fr);
+    gap: 0.45rem 0.9rem;
+    margin: 0;
+
+    /* More comfortable reading in the info panel */
+    line-height: 1.4;
+}
+
+.cx-kv dt {
+    color: var(--cx-subtle);
+    font-weight: 700;
+    letter-spacing: 0.01em;
+}
+
+.cx-kv dd {
+    margin: 0;
+    font-weight: 750;
+    color: var(--cx-text);
+}
+
+.cx-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.28rem 0.65rem;
+    border-radius: 999px;
+    border: 1px solid var(--cx-border);
+    background: var(--cx-surface-2);
+    font-weight: 850;
+    font-size: 0.86rem;
+    color: var(--cx-text);
+}
+
+.cx-dot {
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    display: inline-block;
+    box-shadow: 0 0 0 2px rgba(0,0,0,0.18) inset;
+}
+
+.cx-dot--blue { background: var(--cx-blue); }
+.cx-dot--red { background: var(--cx-red); }
+
+.cx-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+}
+
+.cx-btn {
+    appearance: none;
+    border: 1px solid var(--cx-border);
+    background: var(--cx-surface-2);
+    color: var(--cx-text);
+    padding: 0.5rem 0.75rem;
+    border-radius: 10px;
+    font-weight: 800;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    transition: transform 120ms ease, background-color 120ms ease, border-color 120ms ease, opacity 120ms ease;
+}
+
+.cx-btn:hover {
+    transform: translateY(-1px);
+    background: #e5e7eb;
+    border-color: rgba(17, 24, 39, 0.22);
+    color: var(--cx-text);
+}
+
+.cx-btn:active {
+    transform: translateY(0);
+}
+
+.cx-btn:disabled,
+.cx-btn[aria-disabled="true"] {
+    opacity: 0.5;
+    pointer-events: none;
+}
+
+.cx-btn--primary {
+    background: rgba(29, 78, 216, 0.12);
+    border-color: rgba(29, 78, 216, 0.28);
+}
+
+.cx-btn--warn {
+    background: rgba(245, 158, 11, 0.14);
+    border-color: rgba(245, 158, 11, 0.28);
+}
+
+.cx-alert {
+    border-radius: 14px;
+    border: 1px solid var(--cx-border);
+    background: rgba(29, 78, 216, 0.08);
+    color: var(--cx-text);
+    padding: 0.75rem 1rem;
+    margin-bottom: 1rem;
+}
+
+.cx-alert--danger {
+    background: rgba(239, 68, 68, 0.08);
+    border-color: rgba(239, 68, 68, 0.22);
+}
+
+.cx-game {
+    padding: 1rem;
+}
+
+.cx-boardWrap {
+    display: grid;
+    gap: 0.75rem;
+}
+
+.cx-controls {
+    display: grid;
+    grid-template-columns: repeat(var(--cols, 7), minmax(0, 1fr));
+    gap: 0.35rem;
+}
+
+.cx-colbtn {
+    width: 100%;
+    min-width: 2.25rem;
+    padding: 0.45rem 0.25rem;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    font-weight: 900;
+}
+
+.cx-board {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(var(--cols, 7), minmax(0, 1fr));
+    grid-template-rows: repeat(var(--rows, 6), minmax(0, 1fr));
+    gap: 0.45rem;
+    padding: 0.75rem;
+    border-radius: 16px;
+    background: linear-gradient(180deg, rgba(29, 78, 216, 0.95), rgba(29, 78, 216, 0.85));
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow: var(--cx-shadow);
+    overflow: hidden;
+}
+
+.cx-cell {
+    position: relative;
+    width: clamp(2.25rem, 2.1rem + 1vw, 3.1rem);
+    aspect-ratio: 1 / 1;
+    border-radius: 999px;
+    background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.18), rgba(255,255,255,0) 45%),
+                radial-gradient(circle at 55% 60%, rgba(0,0,0,0.50), rgba(0,0,0,0.70) 70%),
+                var(--cx-hole);
+    box-shadow: inset 0 2px 10px rgba(0,0,0,0.65);
+    display: grid;
+    place-items: center;
+}
+
+.cx-disc {
+    width: 86%;
+    height: 86%;
+    border-radius: 50%;
+    box-shadow:
+        inset 0 10px 18px rgba(255,255,255,0.22),
+        inset 0 -10px 16px rgba(0,0,0,0.30),
+        0 10px 14px rgba(0,0,0,0.25);
+    transform: translateZ(0);
+}
+
+.cx-disc--blue {
+    background: radial-gradient(circle at 30% 25%, rgba(255,255,255,0.35), rgba(255,255,255,0) 35%),
+                radial-gradient(circle at 60% 65%, rgba(0,0,0,0.35), rgba(0,0,0,0) 55%),
+                var(--cx-blue);
+}
+
+.cx-disc--red {
+    background: radial-gradient(circle at 30% 25%, rgba(255,255,255,0.35), rgba(255,255,255,0) 35%),
+                radial-gradient(circle at 60% 65%, rgba(0,0,0,0.35), rgba(0,0,0,0) 55%),
+                var(--cx-red);
+}
+
+.cx-piece--animating {
+    animation: cxFall 520ms cubic-bezier(0.22, 0.94, 0.2, 1) both;
+}
+
+@keyframes cxFall {
+    from { transform: translate3d(0, var(--fromY, -240px), 0); filter: drop-shadow(0 0 0 rgba(0,0,0,0)); }
+    to { transform: translate3d(0, 0, 0); filter: drop-shadow(0 16px 10px rgba(0,0,0,0.24)); }
+}
+
+/* Win highlighting */
+.cx-win .cx-cell[data-win="1"] .cx-disc {
+    animation: cxGlow 900ms ease-in-out infinite;
+    box-shadow:
+        0 0 0 3px rgba(255, 255, 255, 0.32),
+        0 0 16px rgba(255, 255, 255, 0.28),
+        0 0 26px rgba(255, 255, 255, 0.22),
+        inset 0 10px 18px rgba(255,255,255,0.22),
+        inset 0 -10px 16px rgba(0,0,0,0.30);
+}
+
+@keyframes cxGlow {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.06); }
+}
+
+/* Small helpers */
+.cx-meta {
+    margin-top: 0.75rem;
+    color: var(--cx-muted);
+    font-size: 0.92rem;
+    line-height: 1.35;
+}
+
+/* Ensure text-muted stays readable on light UI */
+.cx-page .text-muted {
+    color: var(--cx-subtle) !important;
+}
+
+/* Optional accent hook (if any titles/labels use it elsewhere) */
+.cx-accent {
+    color: var(--cx-accent);
+}

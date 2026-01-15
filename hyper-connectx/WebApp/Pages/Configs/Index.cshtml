@@ -1,0 +1,40 @@
+@page
+@model WebApp.Pages.Configs.IndexModel
+
+@{
+    ViewData["Title"] = "Configurations";
+}
+
+<h1>Configurations</h1>
+
+@if (!string.IsNullOrWhiteSpace(Model.Message))
+{
+    <div class="alert alert-info">@Model.Message</div>
+}
+
+<p>
+    <a class="btn btn-primary" asp-page="/Configs/New">Create configuration</a>
+</p>
+
+<table class="table table-striped">
+    <thead>
+    <tr>
+        <th>Name</th>
+        <th></th>
+    </tr>
+    </thead>
+    <tbody>
+    @foreach (var c in Model.Configurations)
+    {
+        <tr>
+            <td>@c.name</td>
+            <td class="text-end">
+                <form method="post" asp-page-handler="Delete" class="d-inline">
+                    <input type="hidden" name="configId" value="@c.id"/>
+                    <button class="btn btn-sm btn-danger" type="submit">Delete</button>
+                </form>
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>

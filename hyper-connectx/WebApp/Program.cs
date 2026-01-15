@@ -5,43 +5,56 @@ using Microsoft.EntityFrameworkCore;
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
-// Add BLL and DAL services
-builder.Services.AddScoped<AppDbContext>(sp =>
-{
-    var homeDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-    var dbPath = Path.Combine(homeDirectory, "app.db");
-    var connectionString = $"Data Source={dbPath}";
-    
-    var contextOptions = new DbContextOptionsBuilder<AppDbContext>()
-        .UseSqlite(connectionString)
-        .EnableDetailedErrors()
-        .EnableSensitiveDataLogging()
-        .ConfigureWarnings(warnings => warnings.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.PendingModelChangesWarning))
-        .Options;
-    
-    var dbContext = new AppDbContext(contextOptions);
-    
-    // Ensure database is created and migrated
-    dbContext.Database.Migrate();
-    
-    return dbContext;
-});
-
-builder.Services.AddScoped<IRepository<GameConfiguration, string>>(sp =>
-    new ConfigRepositoryEF(sp.GetRequiredService<AppDbContext>()));
-builder.Services.AddScoped<IRepository<GameState, GameSummary>>(sp =>
-    new GameRepositoryEF(sp.GetRequiredService<AppDbContext>()));
-
 builder.Services.AddRazorPages();
+
+var provider = builder.Configuration["Persistence:Provider"]?.Trim();
+var sqliteConnectionString = builder.Configuration["Persistence:SqliteConnectionString"]?.Trim();
+
+if (string.IsNullOrWhiteSpace(provider))
+{
+    throw new InvalidOperationException("Missing config: Persistence:Provider (EF|JSON).");
+}
+
+if (provider.Equals("EF", StringComparison.OrdinalIgnoreCase))
+{
+    if (string.IsNullOrWhiteSpace(sqliteConnectionString))
+    {
+        throw new InvalidOperationException("Missing config: Persistence:SqliteConnectionString.");
+    }
+
+    builder.Services.AddDbContext<AppDbContext>(options =>
+        options.UseSqlite(sqliteConnectionString, sqliteOptions =>
+            sqliteOptions.MigrationsAssembly(typeof(AppDbContext).Assembly.FullName)));
+
+    builder.Services.AddScoped<IRepository<GameConfiguration, string>, ConfigRepositoryEF>();
+    builder.Services.AddScoped<IRepository<GameState, GameSummary>, GameRepositoryEF>();
+}
+else if (provider.Equals("JSON", StringComparison.OrdinalIgnoreCase))
+{
+    builder.Services.AddScoped<IRepository<GameConfiguration, string>, ConfigRepositoryJson>();
+    builder.Services.AddScoped<IRepository<GameState, GameSummary>, GameRepositoryJson>();
+}
+else
+{
+    throw new InvalidOperationException($"Unknown Persistence:Provider '{provider}'. Expected EF or JSON.");
+}
 
 var app = builder.Build();
 
-// Ensure default game configuration exists
 using (var scope = app.Services.CreateScope())
 {
+    if (provider.Equals("EF", StringComparison.OrdinalIgnoreCase))
+    {
+        // Ensure the SQLite schema exists (creates/updates tables like GameConfigurations).
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        db.Database.Migrate();
+    }
+
+    // Ensure at least one "classic" configuration exists (like ConsoleApp).
     var configRepo = scope.ServiceProvider.GetRequiredService<IRepository<GameConfiguration, string>>();
     var classic = DefaultGameConfigs.Classic;
-    
+
+    // check by name or ID, both are ok
     var configs = configRepo.List();
     if (configs.All(x => x.Item2 != classic.Name))
     {
@@ -50,13 +63,9 @@ using (var scope = app.Services.CreateScope())
 }
 
 // Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
-{
-}
-else
+if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error");
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
 

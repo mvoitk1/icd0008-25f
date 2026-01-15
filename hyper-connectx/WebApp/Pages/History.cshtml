@@ -1,0 +1,36 @@
+@page
+@model WebApp.Pages.HistoryModel
+
+@{
+    ViewData["Title"] = "Game history";
+}
+
+<h1>Game history</h1>
+
+<table class="table table-striped">
+    <thead>
+    <tr>
+        <th>Name</th>
+        <th>Players</th>
+        <th>Status</th>
+        <th>Saved</th>
+    </tr>
+    </thead>
+    <tbody>
+    @foreach (var g in Model.Games)
+    {
+        <tr>
+            <td>
+                <a asp-page="/Games/Replay" asp-route-gameId="@g.id">@g.summary.Name</a>
+            </td>
+            <td>@g.summary.Player1 vs @g.summary.Player2</td>
+            <td>@g.summary.Status</td>
+            <td>@g.summary.SavedAt.ToString("u")</td>
+        </tr>
+    }
+    </tbody>
+</table>
+
+<p>
+    <a class="btn btn-secondary" asp-page="/Index">Back to menu</a>
+</p>

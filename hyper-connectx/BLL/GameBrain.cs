@@ -41,7 +41,7 @@ public class GameBrain
         if (player2Type == EPlayerType.Computer)
             _player2AI = new MinimaxAI(5); // Default depth of 5
     }
-    
+
     public GameBrain(GameState savedState)
         : this(
             new GameConfiguration
@@ -97,10 +97,22 @@ public class GameBrain
 
     public bool MakeMove(int column)
     {
-        // Validate column bounds
-        if (column < 0 || column >= GameConfiguration.BoardWidth)
-            return false;
-            
+        // Validate/normalize column index.
+        // For wrap-around (cylindrical) boards we allow any integer and wrap it into [0..width-1].
+        // For normal boards we keep strict bounds.
+        if (GameConfiguration.WrapAround)
+        {
+            var w = GameConfiguration.BoardWidth;
+            if (w <= 0) return false;
+            column = ((column % w) + w) % w;
+        }
+        else
+        {
+            // Validate column bounds
+            if (column < 0 || column >= GameConfiguration.BoardWidth)
+                return false;
+        }
+
         for (int row = 0; row < GameConfiguration.BoardHeight; row++)
         {
             if (_gameBoard[row, column] == EBoardState.Empty)
@@ -112,7 +124,7 @@ public class GameBrain
         }
         return false; // veerg täis
     }
-    
+
     /// <summary>
     /// Gets the best move for the current AI player.
     /// </summary>
@@ -126,7 +138,7 @@ public class GameBrain
         var decision = aiPlayer.DecideMove(this);
         return decision.Column;
     }
-    
+
     /// <summary>
     /// Checks if the current player is an AI
     /// </summary>
@@ -135,7 +147,7 @@ public class GameBrain
     {
         return GetCurrentAIPlayer() != null;
     }
-    
+
     /// <summary>
     /// Gets the AI player instance for the current turn
     /// </summary>
@@ -171,7 +183,7 @@ public class GameBrain
         }
         return null;
     }
-    
+
     private List<(int x, int y)>? CheckDirWithCoords(int x, int y, int dx, int dy, EBoardState color, int k)
     {
         var coords = new List<(int x, int y)> { (x, y) };
@@ -201,7 +213,7 @@ public class GameBrain
 
         return coords;
     }
-    
+
     public void SetBoard(EBoardState[,] newBoard)
     {
         for (int y = 0; y < GameConfiguration.BoardHeight; y++)
