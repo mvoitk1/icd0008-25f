@@ -1,5 +1,6 @@
 using BLL;
 using DAL;
+using DAL.Entities;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
@@ -9,17 +10,22 @@ public class NewModel : PageModel
 {
     private readonly IRepository<GameConfiguration, string> _configRepo;
     private readonly IRepository<GameState, GameSummary> _gameRepo;
+    private readonly AppDbContext? _dbContext;
 
-    public NewModel(IRepository<GameConfiguration, string> configRepo, IRepository<GameState, GameSummary> gameRepo)
+    public NewModel(IRepository<GameConfiguration, string> configRepo, IRepository<GameState, GameSummary> gameRepo, AppDbContext? dbContext = null)
     {
         _configRepo = configRepo;
         _gameRepo = gameRepo;
+        _dbContext = dbContext;
     }
 
     public List<(string id, string name)> Configurations { get; private set; } = new();
 
     [BindProperty]
     public InputModel Input { get; set; } = new();
+
+    [TempData] public string? Seat1Token { get; set; }
+    [TempData] public string? Seat2Token { get; set; }
 
     public class InputModel
     {
@@ -97,6 +103,22 @@ public class NewModel : PageModel
 
         var gameId = _gameRepo.Save(state);
 
-        return RedirectToPage("/Games/Play", new { gameId });
+// Multiplayer foundations (EF only): generate seat tokens, persist hashes, and show one-time join links.
+if (_dbContext != null)
+{
+    var gid = Guid.Parse(gameId);
+    var game = _dbContext.Games.First(g => g.Id == gid);
+
+    // create and persist seat tokens (2 seats)
+    var (t1, t2) = MultiplayerTokenService.EnsureSeatTokensForNewGame(_dbContext, game);
+    _dbContext.SaveChanges();
+
+    Seat1Token = t1;
+    Seat2Token = t2;
+
+    return RedirectToPage("/Games/Created", new { gameId });
+}
+
+return RedirectToPage("/Games/Play", new { gameId });
     }
 }

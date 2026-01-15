@@ -47,4 +47,6 @@ public class GameEntity : BaseEntity
     public GameConfigurationEntity Configuration { get; set; } = default!;
 
     public ICollection<MoveEntity> Moves { get; set; } = new List<MoveEntity>();
+
+    public ICollection<GameTokenEntity> Tokens { get; set; } = new List<GameTokenEntity>();
 }

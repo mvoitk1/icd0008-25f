@@ -12,7 +12,6 @@ public class GameRepositoryEF : IRepository<GameState, GameSummary>
     {
         _dbContext = dbContext;
     }
-
     public override List<(string id, GameSummary)> List()
     {
         return _dbContext.Games
@@ -97,7 +96,6 @@ public class GameRepositoryEF : IRepository<GameState, GameSummary>
                     GameId = existingGame.Id
                 });
             }
-
             _dbContext.Games.Add(existingGame);
 
             _dbContext.SaveChanges();

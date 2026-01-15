@@ -1,6 +1,7 @@
 using BLL;
 using DAL;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -24,7 +25,8 @@ if (provider.Equals("EF", StringComparison.OrdinalIgnoreCase))
 
     builder.Services.AddDbContext<AppDbContext>(options =>
         options.UseSqlite(sqliteConnectionString, sqliteOptions =>
-            sqliteOptions.MigrationsAssembly(typeof(AppDbContext).Assembly.FullName)));
+            sqliteOptions.MigrationsAssembly(typeof(AppDbContext).Assembly.FullName))
+            .ConfigureWarnings(w => w.Ignore(RelationalEventId.PendingModelChangesWarning)));
 
     builder.Services.AddScoped<IRepository<GameConfiguration, string>, ConfigRepositoryEF>();
     builder.Services.AddScoped<IRepository<GameState, GameSummary>, GameRepositoryEF>();
