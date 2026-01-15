@@ -56,6 +56,23 @@
     <div class="cx-layout">
         <div class="cx-panel cx-game">
             <div class="cx-boardWrap">
+
+                @if (Model.ShowRemoteIdentityBadge)
+                {
+                    <div class="cx-identity" role="status" aria-label="Your color in this remote game">
+                        <span class="cx-pill">
+                            You are:
+                            <span class="cx-dot @(Model.YouDotClass!)" aria-hidden="true"></span>
+                            <span>@Model.YouLabel</span>
+                        </span>
+
+                        <span class="cx-pill">
+                            Opponent:
+                            <span class="cx-dot @(Model.OpponentDotClass!)" aria-hidden="true"></span>
+                            <span>@Model.OpponentLabel</span>
+                        </span>
+                    </div>
+                }
                 <div class="cx-controls" style="--cols: @state.BoardWidth">
                     @for (var col = 0; col < state.BoardWidth; col++)
                     {

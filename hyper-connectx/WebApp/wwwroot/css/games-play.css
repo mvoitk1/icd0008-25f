@@ -204,6 +204,15 @@
     gap: 0.75rem;
 }
 
+/* RemoteLink identity badge (You are / Opponent) */
+.cx-identity {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+    justify-content: flex-start;
+}
+
 .cx-controls {
     display: grid;
     grid-template-columns: repeat(var(--cols, 7), minmax(0, 1fr));

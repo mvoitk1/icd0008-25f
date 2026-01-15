@@ -26,8 +26,16 @@ public class IndexModel : PageModel
 
     public IActionResult OnPostDelete(string configId)
     {
-        _configRepo.Delete(configId);
-        Message = "Configuration deleted.";
+        try
+        {
+            _configRepo.Delete(configId);
+            Message = "Configuration deleted.";
+        }
+        catch (InvalidOperationException ex)
+        {
+            Message = ex.Message;
+        }
+
         return RedirectToPage("/Configs/Index");
     }
 }

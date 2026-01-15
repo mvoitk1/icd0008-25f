@@ -83,9 +83,19 @@ public class ConfigRepositoryEF : IRepository<GameConfiguration, string>
     public override void Delete(string id)
     {
         var guid = Guid.Parse(id);
+
+        // Prevent FK constraint violations: configurations are referenced by Games.
+        // We default all relationships to Restrict in AppDbContext, so deletion must be blocked
+        // (or handled via explicit cascade rules, which we do not want for configs).
+        var isInUse = _dbContext.Games.Any(g => g.ConfigurationId == guid);
+        if (isInUse)
+        {
+            throw new InvalidOperationException("Cannot delete configuration: it is used by one or more games.");
+        }
+
         var entity = _dbContext.GameConfigurations.FirstOrDefault(x => x.Id == guid);
         if (entity == null) return;
-        
+
         _dbContext.GameConfigurations.Remove(entity);
         _dbContext.SaveChanges();
     }

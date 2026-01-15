@@ -45,16 +45,24 @@ public class StateModel : PageModel
             HttpContext.Request.Cookies.TryGetValue($"hx_g_{gameId}", out token);
         }
 
+        var isDev = HttpContext.RequestServices.GetRequiredService<IWebHostEnvironment>().IsDevelopment();
+
         if (string.IsNullOrWhiteSpace(token))
         {
-            Console.WriteLine($"State HIT gameId={gameId} tokenOk=false moveNumber=?");
+            if (isDev)
+            {
+                Console.WriteLine($"State HIT gameId={gameId} tokenOk=false moveNumber=?");
+            }
             return new UnauthorizedObjectResult(new { error = "Missing token." });
         }
 
         var isValid = await ValidateAnyTokenAsync(_db, gameId, token.Trim(), ct);
         if (!isValid)
         {
-            Console.WriteLine($"State HIT gameId={gameId} tokenOk=false moveNumber=?");
+            if (isDev)
+            {
+                Console.WriteLine($"State HIT gameId={gameId} tokenOk=false moveNumber=?");
+            }
             return new UnauthorizedObjectResult(new { error = "Invalid token." });
         }
 
@@ -64,11 +72,17 @@ public class StateModel : PageModel
         // Defensive: do not enable polling for local games.
         if (state.GameMode != EGameMode.RemoteLink)
         {
-            Console.WriteLine($"State HIT gameId={gameId} tokenOk=true moveNumber={moveNumber} (not-remote)");
+            if (isDev)
+            {
+                Console.WriteLine($"State HIT gameId={gameId} tokenOk=true moveNumber={moveNumber} (not-remote)");
+            }
             return NotFound(new { error = "State endpoint is only for remote-link games." });
         }
 
-        Console.WriteLine($"State HIT gameId={gameId} tokenOk=true moveNumber={moveNumber}");
+        if (isDev)
+        {
+            Console.WriteLine($"State HIT gameId={gameId} tokenOk=true moveNumber={moveNumber}");
+        }
 
         return new JsonResult(new
         {

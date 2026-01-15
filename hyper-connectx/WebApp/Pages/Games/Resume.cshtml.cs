@@ -29,8 +29,16 @@ public class ResumeModel : PageModel
 
     public IActionResult OnPostDelete(string gameId)
     {
-        _gameRepo.Delete(gameId);
-        Message = "Game deleted.";
+        try
+        {
+            _gameRepo.Delete(gameId);
+            Message = "Game deleted.";
+        }
+        catch (InvalidOperationException ex)
+        {
+            Message = ex.Message;
+        }
+
         return RedirectToPage("/Games/Resume");
     }
 }

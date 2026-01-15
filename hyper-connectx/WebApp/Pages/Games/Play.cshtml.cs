@@ -53,6 +53,53 @@ public class PlayModel : PageModel
 
     public string? EffectiveToken { get; private set; }
 
+    // RemoteLink identity UI helpers
+    public bool IsRemoteGame => State.GameMode == EGameMode.RemoteLink;
+
+    public int? YourSeatIndex => Role switch
+    {
+        ViewerRole.Seat0 => 0,
+        ViewerRole.Seat1 => 1,
+        _ => null
+    };
+
+    public bool? YouAreBlue => YourSeatIndex switch
+    {
+        0 => true,
+        1 => false,
+        _ => null
+    };
+
+    public string? YouLabel => YouAreBlue switch
+    {
+        true => "Blue",
+        false => "Red",
+        _ => null
+    };
+
+    public string? OpponentLabel => YouAreBlue switch
+    {
+        true => "Red",
+        false => "Blue",
+        _ => null
+    };
+
+    public string? YouDotClass => YouAreBlue switch
+    {
+        true => "cx-dot--blue",
+        false => "cx-dot--red",
+        _ => null
+    };
+
+    public string? OpponentDotClass => YouAreBlue switch
+    {
+        true => "cx-dot--red",
+        false => "cx-dot--blue",
+        _ => null
+    };
+
+    public bool ShowRemoteIdentityBadge => IsRemoteGame && YouAreBlue is not null;
+
     public IActionResult OnGet()
     {
         if (string.IsNullOrWhiteSpace(GameId))

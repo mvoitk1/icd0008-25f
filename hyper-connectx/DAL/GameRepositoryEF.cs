@@ -268,14 +268,17 @@ public class GameRepositoryEF : IRepository<GameState, GameSummary>
     public override void Delete(string id)
     {
         var guid = Guid.Parse(id);
-
+ 
         var game = _dbContext.Games
             .Include(g => g.Moves)
+            .Include(g => g.Tokens)
             .FirstOrDefault(g => g.Id == guid);
-
+ 
         if (game == null) return;
-
+ 
+        // FK delete behaviors are Restrict, so delete children explicitly.
         _dbContext.Moves.RemoveRange(game.Moves);
+        _dbContext.GameTokens.RemoveRange(game.Tokens);
         _dbContext.Games.Remove(game);
         _dbContext.SaveChanges();
     }

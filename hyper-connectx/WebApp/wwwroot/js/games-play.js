@@ -114,6 +114,10 @@
                 return (boardEl.getAttribute("data-polltoken") || "").trim();
             };
 
+            // TEMP diagnostics: enabled in Development only
+            const isDev = (document.documentElement.getAttribute("data-env") || "").toLowerCase() === "development";
+            const log = (...args) => { if (isDev) console.log(...args); };
+
             let didLogFetchError = false;
 
             const tick = async () => {
@@ -144,10 +148,10 @@
                             didLogFetchError = true;
                             let bodyText = "";
                             try { bodyText = await res.text(); } catch { /* ignore */ }
-                            console.log("[cx][poll][fetch-failed]", { gameId: gid, status, httpStatus, responseText: bodyText });
+                            log("[cx][poll][fetch-failed]", { gameId: gid, status, httpStatus, responseText: bodyText });
                         }
 
-                        console.log("[cx][poll][tick]", { gameId: gid, status, httpStatus, returnedMoveNumber, lastSeenMove });
+                        log("[cx][poll][tick]", { gameId: gid, status, httpStatus, returnedMoveNumber, lastSeenMove });
                         return;
                     }
 
@@ -155,7 +159,7 @@
                     const stateMoveNumberRaw = data && data.moveNumber != null ? data.moveNumber : null;
                     const stateMoveNumber = parseInt(String(stateMoveNumberRaw ?? ""), 10);
                     if (!Number.isFinite(stateMoveNumber)) {
-                        console.log("[cx][poll][tick]", { gameId: gid, status, httpStatus, returnedMoveNumber, lastSeenMove });
+                        log("[cx][poll][tick]", { gameId: gid, status, httpStatus, returnedMoveNumber, lastSeenMove });
                         return;
                     }
 
@@ -164,25 +168,25 @@
                     // Initialize baseline from FIRST response.
                     if (lastSeenMove === null) {
                         lastSeenMove = stateMoveNumber;
-                        console.log("[cx][poll][tick]", { gameId: gid, status, httpStatus, returnedMoveNumber, lastSeenMove });
+                        log("[cx][poll][tick]", { gameId: gid, status, httpStatus, returnedMoveNumber, lastSeenMove });
                         return;
                     }
 
                     if (stateMoveNumber !== lastSeenMove) {
-                        console.log("[cx][poll][reload-triggered]", { gameId: gid, status, httpStatus, returnedMoveNumber, lastSeenMove });
+                        log("[cx][poll][reload-triggered]", { gameId: gid, status, httpStatus, returnedMoveNumber, lastSeenMove });
                         // update baseline to avoid reloading loops in case reload is blocked by browser
                         lastSeenMove = stateMoveNumber;
                         window.location.reload();
                         return;
                     }
 
-                    console.log("[cx][poll][tick]", { gameId: gid, status, httpStatus, returnedMoveNumber, lastSeenMove });
+                    log("[cx][poll][tick]", { gameId: gid, status, httpStatus, returnedMoveNumber, lastSeenMove });
                 } catch (err) {
                     if (!didLogFetchError) {
                         didLogFetchError = true;
-                        console.log("[cx][poll][fetch-error]", { gameId: gid, status, httpStatus, returnedMoveNumber, lastSeenMove, error: String(err) });
+                        log("[cx][poll][fetch-error]", { gameId: gid, status, httpStatus, returnedMoveNumber, lastSeenMove, error: String(err) });
                     } else {
-                        console.log("[cx][poll][tick]", { gameId: gid, status, httpStatus, returnedMoveNumber, lastSeenMove });
+                        log("[cx][poll][tick]", { gameId: gid, status, httpStatus, returnedMoveNumber, lastSeenMove });
                     }
                 }
             };
