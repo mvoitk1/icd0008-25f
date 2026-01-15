@@ -10,7 +10,6 @@ public class GameRepositoryEF : IRepository<GameState, GameSummary>
 
     public GameRepositoryEF(AppDbContext dbContext)
     {
-        Console.WriteLine("EF REPOSITORY CONSTRUCTOR CALLED!");
         _dbContext = dbContext;
     }
 
@@ -40,22 +39,22 @@ public class GameRepositoryEF : IRepository<GameState, GameSummary>
     public override string Save(GameState state)
     {
         var gameId = Guid.Parse(state.Id);
+
+        if (string.IsNullOrWhiteSpace(state.ConfigurationId))
+        {
+            throw new InvalidOperationException("GameState.ConfigurationId is required for Save().");
+        }
+
         var configId = Guid.Parse(state.ConfigurationId);
 
-        // Leia või loo staatus (turvaline olemasolu kontroll)
+        // Find or create status
         var statusName = state.Status.ToString();
-        var status = _dbContext.GameStatuses
-            .FirstOrDefault(s => s.Name == statusName);
-
+        var status = _dbContext.GameStatuses.FirstOrDefault(s => s.Name == statusName);
         if (status == null)
         {
-            // Loo uus GameStatus, kui sellist veel pole
-            status = new GameStatusEntity
-            {
-                Name = statusName
-            };
+            status = new GameStatusEntity { Name = statusName };
             _dbContext.GameStatuses.Add(status);
-            _dbContext.SaveChanges(); // Salvesta kohe, et saada ID
+            _dbContext.SaveChanges();
         }
 
         var existingGame = _dbContext.Games
@@ -64,7 +63,7 @@ public class GameRepositoryEF : IRepository<GameState, GameSummary>
 
         if (existingGame == null)
         {
-            // UUS MÄNG
+            // NEW GAME
             existingGame = new GameEntity
             {
                 Id = gameId,
@@ -72,10 +71,11 @@ public class GameRepositoryEF : IRepository<GameState, GameSummary>
                 Player1Name = state.Player1Name,
                 Player2Name = state.Player2Name,
                 NextMoveByBlue = state.NextMoveByBlue,
+                Player1Type = state.Player1Type,
+                Player2Type = state.Player2Type,
                 SavedAt = DateTime.UtcNow,
                 GameStatusId = status.Id,
-                ConfigurationId = configId,
-                Moves = new List<MoveEntity>()
+                ConfigurationId = configId
             };
 
             int moveNum = 1;
@@ -94,62 +94,61 @@ public class GameRepositoryEF : IRepository<GameState, GameSummary>
             }
 
             _dbContext.Games.Add(existingGame);
+
+            _dbContext.SaveChanges();
+
+            // Expose fresh concurrency token to caller
+            state.ConcurrencyToken = Convert.ToBase64String(existingGame.Version);
+
+            return existingGame.Id.ToString();
         }
-        else
+
+        // UPDATE (optimistic concurrency)
+        if (!string.IsNullOrWhiteSpace(state.ConcurrencyToken))
         {
-            // UPDATE
-
-            existingGame.Name = state.Name;
-            existingGame.Player1Name = state.Player1Name;
-            existingGame.Player2Name = state.Player2Name;
-            existingGame.NextMoveByBlue = state.NextMoveByBlue;
-            existingGame.SavedAt = DateTime.UtcNow;
-            existingGame.GameStatusId = status.Id;
-            existingGame.ConfigurationId = configId;
-
-            // kustuta vanad käigud DB-st
-            _dbContext.Database.ExecuteSqlInterpolated(
-                $"DELETE FROM Moves WHERE GameId = {existingGame.Id}"
-            );
-
-            _dbContext.ChangeTracker.Clear();
-
-            // lae uuesti mäng EF trackimiseks
-            existingGame = _dbContext.Games
-                .Include(g => g.Moves)
-                .FirstOrDefault(g => g.Id == gameId);
-
-            if (existingGame == null)
-            {
-                throw new InvalidOperationException($"Game with ID {gameId} was deleted during update");
-            }
-
-            existingGame.Moves = new List<MoveEntity>();
-
-            int moveNum = 1;
-            foreach (var m in state.Moves)
-            {
-                existingGame.Moves.Add(new MoveEntity
-                {
-                    Id = Guid.NewGuid(),
-                    MoveNumber = moveNum++,
-                    Column = m.Column,
-                    Row = 0,
-                    IsBlue = m.ByBlue,
-                    Timestamp = DateTime.UtcNow,
-                    GameId = existingGame.Id
-                });
-            }
-
-            // märgi kõik Added
-            foreach (var entry in _dbContext.ChangeTracker.Entries<MoveEntity>())
-            {
-                entry.State = EntityState.Added;
-            }
+            var original = Convert.FromBase64String(state.ConcurrencyToken);
+            _dbContext.Entry(existingGame).Property(e => e.Version).OriginalValue = original;
         }
 
-        // lõpuks lihtsalt salvesta
-        _dbContext.SaveChanges();
+        existingGame.Name = state.Name;
+        existingGame.Player1Name = state.Player1Name;
+        existingGame.Player2Name = state.Player2Name;
+        existingGame.NextMoveByBlue = state.NextMoveByBlue;
+        existingGame.Player1Type = state.Player1Type;
+        existingGame.Player2Type = state.Player2Type;
+        existingGame.SavedAt = DateTime.UtcNow;
+        existingGame.GameStatusId = status.Id;
+        existingGame.ConfigurationId = configId;
+
+        // Replace moves deterministically
+        _dbContext.Moves.RemoveRange(existingGame.Moves);
+        existingGame.Moves.Clear();
+
+        int moveNumber = 1;
+        foreach (var m in state.Moves)
+        {
+            existingGame.Moves.Add(new MoveEntity
+            {
+                Id = Guid.NewGuid(),
+                MoveNumber = moveNumber++,
+                Column = m.Column,
+                Row = 0,
+                IsBlue = m.ByBlue,
+                Timestamp = DateTime.UtcNow,
+                GameId = existingGame.Id
+            });
+        }
+
+        try
+        {
+            _dbContext.SaveChanges();
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            throw new InvalidOperationException("Concurrency conflict: game state was updated by another request.", ex);
+        }
+
+        state.ConcurrencyToken = Convert.ToBase64String(existingGame.Version);
 
         return existingGame.Id.ToString();
     }
@@ -176,6 +175,9 @@ public class GameRepositoryEF : IRepository<GameState, GameSummary>
             Player1Name = entity.Player1Name,
             Player2Name = entity.Player2Name,
             NextMoveByBlue = entity.NextMoveByBlue,
+            Player1Type = entity.Player1Type,
+            Player2Type = entity.Player2Type,
+            ConcurrencyToken = Convert.ToBase64String(entity.Version),
 
             BoardWidth = entity.Configuration.BoardWidth,
             BoardHeight = entity.Configuration.BoardHeight,
@@ -197,13 +199,13 @@ public class GameRepositoryEF : IRepository<GameState, GameSummary>
                 .ToList()
         };
 
+        // Projection for legacy callers; Web should treat Moves as authoritative and can re-project too.
         var board = new int[state.BoardHeight][];
         for (int y = 0; y < state.BoardHeight; y++)
         {
             board[y] = new int[state.BoardWidth];
         }
 
-        // Täida laud salvestatud käikude järgi, kasutades iga käigu tegelikku värvi
         foreach (var move in state.Moves)
         {
             int col = move.Column;

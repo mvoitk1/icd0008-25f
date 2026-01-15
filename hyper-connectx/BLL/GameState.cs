@@ -10,6 +10,17 @@ public class GameState
     public string Player2Name { get; set; } = "Player 2";
     public bool NextMoveByBlue { get; set; } = true;
 
+    // Player types must persist for HW05/HW06 (Human/AI), without requiring new migrations.
+    public EPlayerType Player1Type { get; set; } = EPlayerType.Human;
+    public EPlayerType Player2Type { get; set; } = EPlayerType.Human;
+
+    /// <summary>
+    /// Optimistic concurrency token (EF: rowversion). WebApp echoes it back on POST.
+    /// For EF this is Base64 of the <c>Games.Version</c> column.
+    /// For JSON provider this may be null (no true rowversion).
+    /// </summary>
+    public string? ConcurrencyToken { get; set; }
+
     public int[][] Board { get; set; } = Array.Empty<int[]>();
     public int BoardWidth { get; set; }
     public int BoardHeight { get; set; }

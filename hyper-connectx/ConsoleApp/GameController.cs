@@ -60,11 +60,18 @@ public class GameController
     {
         _repoGame = repo;
         _repoConfig = repoConfig;
-        _gameState = new GameBrain(config, savedState.Player1Name, savedState.Player2Name)
+
+        _gameState = new GameBrain(
+            config,
+            savedState.Player1Name,
+            savedState.Player2Name,
+            savedState.Player1Type,
+            savedState.Player2Type)
         {
             NextMoveByBlue = savedState.NextMoveByBlue,
             GameId = savedState.Id
         };
+
         _moves = new List<GameMove>(savedState.Moves);
 
         var restoredBoard = new EBoardState[config.BoardHeight, config.BoardWidth];
@@ -256,14 +263,16 @@ public class GameController
             Player1Name = _gameState.Player1Name,
             Player2Name = _gameState.Player2Name,
             NextMoveByBlue = _gameState.NextMoveByBlue,
+            Player1Type = _gameState.Player1Type,
+            Player2Type = _gameState.Player2Type,
             BoardWidth = _gameState.GameConfiguration.BoardWidth,
             BoardHeight = _gameState.GameConfiguration.BoardHeight,
             WinCondition = _gameState.GameConfiguration.WinCondition,
             WrapAround = _gameState.GameConfiguration.WrapAround,
             Board = ConvertBoard(_gameState.GetBoard()),
             Moves = _moves,
-            Status = finished 
-                ? GameStatus.Finished 
+            Status = finished
+                ? GameStatus.Finished
                 : ( _gameState.IsBoardFull() ? GameStatus.Finished : GameStatus.InProgress ),
             ConfigurationId = _gameState.GameConfiguration.Id.ToString()
         };

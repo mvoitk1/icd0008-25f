@@ -21,6 +21,20 @@ public class GameEntity : BaseEntity
     [Required]
     public bool NextMoveByBlue { get; set; }
 
+    // Persisted player types (matches existing migration: 20260115102813_AddPlayerTypesToGameEntity)
+    [Required]
+    public EPlayerType Player1Type { get; set; } = EPlayerType.Human;
+
+    [Required]
+    public EPlayerType Player2Type { get; set; } = EPlayerType.Human;
+
+    /// <summary>
+    /// Optimistic concurrency token (SQLite "rowversion" emulation).
+    /// Column name must be <c>Version</c> to match existing migrations/snapshot.
+    /// </summary>
+    [Timestamp]
+    public byte[] Version { get; set; } = Array.Empty<byte>();
+
     [Required]
     public DateTime SavedAt { get; set; } = DateTime.UtcNow;
 

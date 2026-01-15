@@ -5,22 +5,24 @@ public class GameBrain
     public string GameId { get; set; } = Guid.NewGuid().ToString();
     private readonly EBoardState[,] _gameBoard;
     public GameConfiguration GameConfiguration { get; }
+
     public string Player1Name { get; }
     public string Player2Name { get; }
+
+    public EPlayerType Player1Type { get; } = EPlayerType.Human;
+    public EPlayerType Player2Type { get; } = EPlayerType.Human;
+
     public bool NextMoveByBlue { get; set; } = true;
-    
+
     // AI player instances for computer players
     private readonly IAIPlayer? _player1AI;
     private readonly IAIPlayer? _player2AI;
 
     public GameBrain(GameConfiguration configuration, string player1Name, string player2Name)
+        : this(configuration, player1Name, player2Name, EPlayerType.Human, EPlayerType.Human)
     {
-        GameConfiguration = configuration;
-        Player1Name = player1Name;
-        Player2Name = player2Name;
-        _gameBoard = new EBoardState[configuration.BoardHeight, configuration.BoardWidth];
     }
-    
+
     // Constructor for AI players - creates AI instances based on player types
     public GameBrain(GameConfiguration configuration, string player1Name, string player2Name,
                      EPlayerType player1Type, EPlayerType player2Type)
@@ -28,8 +30,11 @@ public class GameBrain
         GameConfiguration = configuration;
         Player1Name = player1Name;
         Player2Name = player2Name;
+        Player1Type = player1Type;
+        Player2Type = player2Type;
+
         _gameBoard = new EBoardState[configuration.BoardHeight, configuration.BoardWidth];
-        
+
         // Create AI players if needed
         if (player1Type == EPlayerType.Computer)
             _player1AI = new MinimaxAI(5); // Default depth of 5
@@ -38,21 +43,21 @@ public class GameBrain
     }
     
     public GameBrain(GameState savedState)
+        : this(
+            new GameConfiguration
+            {
+                Name = savedState.Name,
+                BoardWidth = savedState.BoardWidth,
+                BoardHeight = savedState.BoardHeight,
+                WinCondition = savedState.WinCondition,
+                WrapAround = savedState.WrapAround
+            },
+            savedState.Player1Name,
+            savedState.Player2Name,
+            savedState.Player1Type,
+            savedState.Player2Type)
     {
-        GameConfiguration = new GameConfiguration
-        {
-            Name = savedState.Name,
-            BoardWidth = savedState.BoardWidth,
-            BoardHeight = savedState.BoardHeight,
-            WinCondition = savedState.WinCondition,
-            WrapAround = savedState.WrapAround
-        };
-
-        Player1Name = savedState.Player1Name;
-        Player2Name = savedState.Player2Name;
         NextMoveByBlue = savedState.NextMoveByBlue;
-
-        _gameBoard = new EBoardState[GameConfiguration.BoardHeight, GameConfiguration.BoardWidth];
 
         for (int y = 0; y < GameConfiguration.BoardHeight; y++)
         for (int x = 0; x < GameConfiguration.BoardWidth; x++)
@@ -74,6 +79,22 @@ public class GameBrain
         return gameBoardCopy;
     }
 
+    /// <summary>
+    /// Creates a deep copy of the current <see cref="GameBrain"/> suitable for AI simulation.
+    /// The returned instance is disconnected from the live game state.
+    /// </summary>
+    public GameBrain CloneForSimulation()
+    {
+        var simulated = new GameBrain(GameConfiguration, Player1Name, Player2Name)
+        {
+            NextMoveByBlue = NextMoveByBlue,
+            GameId = GameId
+        };
+
+        simulated.SetBoard(GetBoard());
+        return simulated;
+    }
+
     public bool MakeMove(int column)
     {
         // Validate column bounds
@@ -93,7 +114,7 @@ public class GameBrain
     }
     
     /// <summary>
-    /// Gets the best move for the current AI player
+    /// Gets the best move for the current AI player.
     /// </summary>
     /// <returns>Column index for the best move, or -1 if no AI player is active</returns>
     public int GetAIMove()
@@ -101,8 +122,9 @@ public class GameBrain
         var aiPlayer = GetCurrentAIPlayer();
         if (aiPlayer == null)
             return -1;
-            
-        return aiPlayer.GetBestMove(this);
+
+        var decision = aiPlayer.DecideMove(this);
+        return decision.Column;
     }
     
     /// <summary>
