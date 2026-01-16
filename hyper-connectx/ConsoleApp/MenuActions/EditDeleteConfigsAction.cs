@@ -14,7 +14,7 @@ public class EditDeleteConfigsAction
             Console.WriteLine("\nSalvestatud mänguvälju pole.");
             Console.WriteLine("Vajuta Enter, et naasta menüüsse...");
             Console.ReadLine();
-            return "";
+            return "back";
         }
 
         while (true)
@@ -38,7 +38,7 @@ public class EditDeleteConfigsAction
 
             var input = Console.ReadLine()?.Trim().ToLower();
             if (string.IsNullOrEmpty(input)) continue;
-            if (input == "q") return "";
+            if (input == "q") return "back";
 
             if (input.StartsWith("d "))
             {

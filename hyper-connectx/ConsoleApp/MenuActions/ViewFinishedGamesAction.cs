@@ -17,7 +17,7 @@ public class ViewFinishedGamesAction
             Console.WriteLine("\nLõpetatud mänge pole.");
             Console.WriteLine("Vajuta Enter, et naasta menüüsse...");
             Console.ReadLine();
-            return "q";
+            return "back";
         }
 
         Console.Clear();
@@ -33,7 +33,7 @@ public class ViewFinishedGamesAction
         {
             Console.WriteLine("Vigane sisestus!");
             Thread.Sleep(1000);
-            return "q";
+            return "back";
         }
 
         var (id, selected) = games[index - 1];
@@ -44,7 +44,7 @@ public class ViewFinishedGamesAction
         Thread.Sleep(500);
 
         ViewReplay(gameState);
-        return "q";
+        return "back";
     }
 
     private static void ViewReplay(GameState gameState)

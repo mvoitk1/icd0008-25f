@@ -7,13 +7,13 @@ public class AppDbContextFactory : IDesignTimeDbContextFactory<AppDbContext>
 {
     public AppDbContext CreateDbContext(string[] args)
     {
-        // When invoked via: dotnet ef ... --startup-project WebApp/WebApp.csproj
-        // the current directory is the startup-project directory (WebApp/).
-        // Use the same relative path as runtime: "Data Source=app.db".
-        var dbPath = Path.Combine(Directory.GetCurrentDirectory(), "app.db");
+        // Single source of truth: design-time context uses the same path resolver as runtime
+        // (ConsoleApp and WebApp) to prevent accidental second DB files.
+        var connectionString = FileSystemHelpers.GetSqliteConnectionString();
 
         var optionsBuilder = new DbContextOptionsBuilder<AppDbContext>();
-        optionsBuilder.UseSqlite($"Data Source={dbPath}");
+        optionsBuilder.UseSqlite(connectionString, sqliteOptions =>
+            sqliteOptions.MigrationsAssembly(typeof(AppDbContext).Assembly.FullName));
 
         return new AppDbContext(optionsBuilder.Options);
     }

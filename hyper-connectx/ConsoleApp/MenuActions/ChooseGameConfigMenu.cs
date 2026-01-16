@@ -107,7 +107,7 @@ public class ChooseGameConfigMenu
         chooseGameConfMenu.AddMenuItem("Q", "Tagasi põhimenüüsse", () => "q");
         
         chooseGameConfMenu.Run();
-        return "q";
+        return "back";
     }
         
         /// <summary>

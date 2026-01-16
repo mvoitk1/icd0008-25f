@@ -27,7 +27,7 @@ namespace ConsoleApp.MenuActions;
                 Console.WriteLine("Pooleliolevaid mänge pole.");
                 Console.WriteLine("\nVajuta Enter, et naasta põhimenüüsse...");
                 Console.ReadLine();
-                return "q";
+                return "back";
             }
 
             for (int i = 0; i < inProgress.Count; i++)
@@ -45,7 +45,7 @@ namespace ConsoleApp.MenuActions;
             var input = Console.ReadLine()?.Trim().ToLower();
             if (string.IsNullOrEmpty(input)) continue;
 
-            if (input == "q") return "";
+            if (input == "q") return "back";
 
             if (input.StartsWith("d "))
             {
@@ -108,7 +108,7 @@ namespace ConsoleApp.MenuActions;
 
                 var controller = new GameController(config, gameState, gameRepo, configRepo);
                 controller.GameLoop();
-                return "";
+                return "back";
             }
 
             Console.WriteLine("Vigane sisestus!");

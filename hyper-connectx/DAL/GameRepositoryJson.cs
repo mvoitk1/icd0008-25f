@@ -5,6 +5,13 @@ namespace DAL;
 
 public class GameRepositoryJson : IRepository<GameState, GameSummary>
 {
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        // Ensure stable, human-readable JSON and consistent naming across apps
+        WriteIndented = true,
+        PropertyNamingPolicy = null,
+        DictionaryKeyPolicy = null
+    };
     public override List<(string id, GameSummary)> List()
     {
         var inProgressDir = FileSystemHelpers.GetInProgressGameDirectory();
@@ -28,7 +35,7 @@ public class GameRepositoryJson : IRepository<GameState, GameSummary>
             try
             {
                 var json = File.ReadAllText(fullFileName);
-                state = JsonSerializer.Deserialize<GameState>(json);
+                state = JsonSerializer.Deserialize<GameState>(json, JsonOptions);
             }
             catch
             {
@@ -61,7 +68,7 @@ public class GameRepositoryJson : IRepository<GameState, GameSummary>
         var fileName = $"{state.Id}.json";
         var path = Path.Combine(dir, fileName);
 
-        var json = JsonSerializer.Serialize(state, new JsonSerializerOptions { WriteIndented = true });
+        var json = JsonSerializer.Serialize(state, JsonOptions);
         File.WriteAllText(path, json);
 
         return state.Id;
@@ -77,7 +84,7 @@ public class GameRepositoryJson : IRepository<GameState, GameSummary>
             throw new FileNotFoundException($"Mängu ID: {id} ei leitud!");
 
         var json = File.ReadAllText(file);
-        return JsonSerializer.Deserialize<GameState>(json)
+        return JsonSerializer.Deserialize<GameState>(json, JsonOptions)
                ?? throw new InvalidOperationException("Fail oli vigane!");
     }
 

@@ -15,7 +15,7 @@ public class Menu
             throw new ArgumentException($"Duplicate key: {key}");
         }
 
-        MenuItems[key] = new MenuItem() { Key = normKey, Value = value, MethodToRun = methodToRun };
+        MenuItems[normKey] = new MenuItem() { Key = normKey, Value = value, MethodToRun = methodToRun };
     }
 
     public Menu(String title, EMenuLevel level)
@@ -38,12 +38,12 @@ public class Menu
 
     public string Run()
     {
-        Console.Clear();
         bool menuRunning = true;
         string userChoice = "";
 
         do
         {
+            Console.Clear();
             DisplayMenu();
             Console.Write("Select an option: ");
             var input = Console.ReadLine()?.Trim().ToLower();
@@ -58,36 +58,14 @@ public class Menu
 
             if (userChoice == "q")
             {
-                // Handle 'q' key based on menu level
-                if (Level == EMenuLevel.Root)
-                {
-                    // Exit application from root menu
-                    menuRunning = false;
-                    break;
-                }
-                else
-                {
-                    // Navigate back to parent menu from submenu
-                    return "back";
-                }
+                menuRunning = false;
+                break;
             }
 
             if (MenuItems.TryGetValue(userChoice, out var menuItem))
             {
                 var result = menuItem.MethodToRun?.Invoke();
-                if (result == "q")
-                {
-                    // Menu item returned "q" - navigate back or exit based on level
-                    if (Level == EMenuLevel.Root)
-                    {
-                        menuRunning = false;
-                        break;
-                    }
-                    else
-                    {
-                        return "back";
-                    }
-                }
+                if (result == "q") menuRunning = false;
             }
             else
             {
@@ -100,6 +78,7 @@ public class Menu
 
         return userChoice;
     }
+
 
     public void DisplayMenu()
     {

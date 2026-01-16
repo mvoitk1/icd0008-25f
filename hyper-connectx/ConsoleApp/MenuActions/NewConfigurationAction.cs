@@ -48,7 +48,7 @@ public class NewConfigurationAction
 
         Console.WriteLine("Vajuta Enter, et naasta põhimenüüsse...");
         Console.ReadLine();
-        return "q";
+        return "back";
     }
 
     /// <summary>

@@ -7,12 +7,12 @@ using MenuSystem;
 IRepository<GameConfiguration, string> configRepo;
 IRepository<GameState, GameSummary> gameRepo;
 
-// configRepo = new ConfigRepositoryJson();
-// gameRepo = new GameRepositoryJson();
+configRepo = new ConfigRepositoryJson();
+gameRepo = new GameRepositoryJson();
 
 var dbContext = DbContextFactory.CreateDbContext();
-configRepo = new ConfigRepositoryEF(dbContext);
-gameRepo = new GameRepositoryEF(dbContext);
+// configRepo = new ConfigRepositoryEF(dbContext);
+// gameRepo = new GameRepositoryEF(dbContext);
 
 
 var classic = DefaultGameConfigs.Classic;
@@ -40,5 +40,8 @@ mainMenu.AddMenuItem("6", "Kuidas mängida", HowToPlayAction.Run);
 
 mainMenu.AddMenuItem("Q", "Välju mängust", () => "q");
 
-mainMenu.Run();
-Console.WriteLine("Mäng suleti. Nägemist!");
+var result = mainMenu.Run();
+if (result == "q")
+{
+    Console.WriteLine("Mäng suleti. Nägemist!");
+}

@@ -9,7 +9,6 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorPages();
 
 var provider = builder.Configuration["Persistence:Provider"]?.Trim();
-var sqliteConnectionString = builder.Configuration["Persistence:SqliteConnectionString"]?.Trim();
 
 if (string.IsNullOrWhiteSpace(provider))
 {
@@ -18,10 +17,9 @@ if (string.IsNullOrWhiteSpace(provider))
 
 if (provider.Equals("EF", StringComparison.OrdinalIgnoreCase))
 {
-    if (string.IsNullOrWhiteSpace(sqliteConnectionString))
-    {
-        throw new InvalidOperationException("Missing config: Persistence:SqliteConnectionString.");
-    }
+    // Single source of truth: resolve the SQLite path via DAL shared helper
+    // so ConsoleApp and WebApp always use the same file.
+    var sqliteConnectionString = FileSystemHelpers.GetSqliteConnectionString();
 
     builder.Services.AddDbContext<AppDbContext>(options =>
         options.UseSqlite(sqliteConnectionString, sqliteOptions =>
