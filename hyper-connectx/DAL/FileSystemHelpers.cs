@@ -2,8 +2,6 @@ namespace DAL;
 
 public static class FileSystemHelpers
 {
-    private const string AppName = "ConnectX";
-
     private static string EnsureDir(string dir)
     {
         Directory.CreateDirectory(dir);
@@ -11,13 +9,20 @@ public static class FileSystemHelpers
     }
 
     /// <summary>
-    /// Single shared app data directory used by all entrypoints (ConsoleApp + WebApp)
-    /// to guarantee one SQLite file and consistent JSON locations.
+    /// Single shared app data directory used by all entrypoints (ConsoleApp + WebApp).
     /// </summary>
     public static string GetSharedAppDataDirectory()
     {
         var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         return EnsureDir(Path.Combine(home, ".hyper-connectx"));
+    }
+
+    /// <summary>
+    /// Exactly one shared JSON root directory for the whole solution.
+    /// </summary>
+    public static string GetSharedJsonRootDirectory()
+    {
+        return EnsureDir(Path.Combine(GetSharedAppDataDirectory(), "json"));
     }
 
     /// <summary>
@@ -38,21 +43,21 @@ public static class FileSystemHelpers
 
     public static string GetConfigDirectory()
     {
-        return EnsureDir(Path.Combine(GetSharedAppDataDirectory(), "configs"));
+        return EnsureDir(Path.Combine(GetSharedJsonRootDirectory(), "configs"));
     }
 
     public static string GetGameDirectory()
     {
-        return EnsureDir(Path.Combine(GetSharedAppDataDirectory(), "savegames"));
+        return EnsureDir(Path.Combine(GetSharedJsonRootDirectory(), "savegames"));
     }
 
     public static string GetFinishedGameDirectory()
     {
-        return EnsureDir(Path.Combine(GetSharedAppDataDirectory(), "savegames", "finished"));
+        return EnsureDir(Path.Combine(GetSharedJsonRootDirectory(), "savegames", "finished"));
     }
 
     public static string GetInProgressGameDirectory()
     {
-        return EnsureDir(Path.Combine(GetSharedAppDataDirectory(), "savegames", "inprogress"));
+        return EnsureDir(Path.Combine(GetSharedJsonRootDirectory(), "savegames", "inprogress"));
     }
 }

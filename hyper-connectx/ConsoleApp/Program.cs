@@ -7,12 +7,29 @@ using MenuSystem;
 IRepository<GameConfiguration, string> configRepo;
 IRepository<GameState, GameSummary> gameRepo;
 
-configRepo = new ConfigRepositoryJson();
-gameRepo = new GameRepositoryJson();
+// Persistence provider selection is wiring-only.
+// Switch by setting environment variable: HX_PERSISTENCE_PROVIDER=EF|JSON
+// Default: JSON
+var provider = (Environment.GetEnvironmentVariable("HX_PERSISTENCE_PROVIDER") ?? "JSON").Trim();
 
-var dbContext = DbContextFactory.CreateDbContext();
-// configRepo = new ConfigRepositoryEF(dbContext);
-// gameRepo = new GameRepositoryEF(dbContext);
+Console.WriteLine($"[Startup] Persistence provider: {provider}");
+Console.WriteLine($"[Startup] JSON root: {FileSystemHelpers.GetSharedJsonRootDirectory()}");
+
+if (provider.Equals("EF", StringComparison.OrdinalIgnoreCase))
+{
+    var dbContext = DbContextFactory.CreateDbContext();
+    configRepo = new ConfigRepositoryEF(dbContext);
+    gameRepo = new GameRepositoryEF(dbContext);
+}
+else if (provider.Equals("JSON", StringComparison.OrdinalIgnoreCase))
+{
+    configRepo = new ConfigRepositoryJson();
+    gameRepo = new GameRepositoryJson();
+}
+else
+{
+    throw new InvalidOperationException($"Unknown HX_PERSISTENCE_PROVIDER '{provider}'. Expected EF or JSON.");
+}
 
 
 var classic = DefaultGameConfigs.Classic;

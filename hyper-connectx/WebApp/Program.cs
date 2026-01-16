@@ -8,12 +8,13 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 builder.Services.AddRazorPages();
 
-var provider = builder.Configuration["Persistence:Provider"]?.Trim();
+var provider =
+    (Environment.GetEnvironmentVariable("HX_PERSISTENCE_PROVIDER")?.Trim()
+     ?? builder.Configuration["Persistence:Provider"]?.Trim()
+     ?? "JSON");
 
-if (string.IsNullOrWhiteSpace(provider))
-{
-    throw new InvalidOperationException("Missing config: Persistence:Provider (EF|JSON).");
-}
+Console.WriteLine($"[Startup] Persistence provider: {provider}");
+Console.WriteLine($"[Startup] JSON root: {FileSystemHelpers.GetSharedJsonRootDirectory()}");
 
 if (provider.Equals("EF", StringComparison.OrdinalIgnoreCase))
 {

@@ -21,7 +21,12 @@ public class GameRepositoryJson : IRepository<GameState, GameSummary>
         summaries.AddRange(ReadSummariesFromDir(inProgressDir, GameStatus.InProgress));
         summaries.AddRange(ReadSummariesFromDir(finishedDir, GameStatus.Finished));
 
-        return summaries;
+        // Match EF behavior expectations: stable order (and a sensible default sort).
+        // Web/Console can still apply their own filters, but the repository must be deterministic.
+        return summaries
+            .OrderByDescending(x => x.Item2.SavedAt)
+            .ThenBy(x => x.id, StringComparer.OrdinalIgnoreCase)
+            .ToList();
     }
 
     private IEnumerable<(string id, GameSummary)> ReadSummariesFromDir(string dir, GameStatus status)

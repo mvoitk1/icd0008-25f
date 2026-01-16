@@ -14,13 +14,14 @@ public class GameRepositoryEF : IRepository<GameState, GameSummary>
     }
     public override List<(string id, GameSummary)> List()
     {
+        // Deterministic order to match JSON repository behavior.
         return _dbContext.Games
             .Include(g => g.GameStatus)
             .AsEnumerable()
             .Select(g =>
             (
-                g.Id.ToString(),
-                new GameSummary
+                id: g.Id.ToString(),
+                summary: new GameSummary
                 {
                     Id = g.Id.ToString(),
                     Name = g.Name,
@@ -32,6 +33,9 @@ public class GameRepositoryEF : IRepository<GameState, GameSummary>
                         : GameStatus.Finished
                 }
             ))
+            .OrderByDescending(x => x.summary.SavedAt)
+            .ThenBy(x => x.id, StringComparer.OrdinalIgnoreCase)
+            .Select(x => (x.id, x.summary))
             .ToList();
     }
 

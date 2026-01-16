@@ -6,6 +6,8 @@ namespace WebApp.Pages.Games;
 
 public class JoinModel : PageModel
 {
+    // Multiplayer token validation is EF-only today.
+    // Keep the dependency optional and fail gracefully when running JSON persistence.
     private readonly AppDbContext? _db;
 
     public JoinModel(AppDbContext? db = null)
@@ -35,18 +37,21 @@ public class JoinModel : PageModel
             return Page();
         }
 
-        if (_db != null)
+        if (_db == null)
         {
-            // Validate token (fail fast). Do NOT store it in cookies (shared across tabs).
-            var seatIndex = MultiplayerTokenService.ResolveSeatIndexAsync(_db, GameId, Token!, HttpContext.RequestAborted)
-                .GetAwaiter()
-                .GetResult();
+            Error = "Join requires EF persistence provider.";
+            return Page();
+        }
 
-            if (seatIndex is null)
-            {
-                Error = "Invalid token.";
-                return Page();
-            }
+        // Validate token (fail fast). Do NOT store it in cookies (shared across tabs).
+        var seatIndex = MultiplayerTokenService.ResolveSeatIndexAsync(_db, GameId, Token!, HttpContext.RequestAborted)
+            .GetAwaiter()
+            .GetResult();
+
+        if (seatIndex is null)
+        {
+            Error = "Invalid token.";
+            return Page();
         }
 
         // Keep token in URL. Do not redirect to a clean URL.

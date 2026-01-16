@@ -12,49 +12,66 @@ public class ConfigRepositoryJson : IRepository<GameConfiguration, string>
         PropertyNamingPolicy = null,
         DictionaryKeyPolicy = null
     };
+
     public override List<(string id, string)> List()
     {
         var dir = FileSystemHelpers.GetConfigDirectory();
-        var result = new List<(string id, string)>();
 
-        foreach (var fullFileName in Directory.EnumerateFiles(dir, "*.json"))
-        {
-            var fileName = Path.GetFileNameWithoutExtension(fullFileName);
-            result.Add((fileName, fileName));
-        }
-
-        return result;
+        // Return deterministic order across platforms/backends.
+        return Directory.EnumerateFiles(dir, "*.json")
+            .Select(fullFileName => Path.GetFileNameWithoutExtension(fullFileName))
+            .OrderBy(id => id, StringComparer.OrdinalIgnoreCase)
+            .Select(id => (id, id))
+            .ToList();
     }
-
 
     public override string Save(GameConfiguration data)
     {
+        // JSON mode uses the same ID format as EF mode: GUID string.
+        // If the caller didn't provide an ID, generate one and keep the BLL model in sync.
+        if (data.Id == Guid.Empty)
+        {
+            data.Id = Guid.NewGuid();
+        }
+
         var json = JsonSerializer.Serialize(data, JsonOptions);
 
-        var safeName = string.Join("_", data.Name.Split(Path.GetInvalidFileNameChars()));
-        var fileName = $"{safeName} - {data.BoardHeight}x{data.BoardWidth} - win: {data.WinCondition}" + ".json";
-        var fullFileName = FileSystemHelpers.GetConfigDirectory() + Path.DirectorySeparatorChar + fileName;
+        var id = data.Id.ToString();
+        var fileName = id + ".json";
+        var fullFileName = Path.Combine(FileSystemHelpers.GetConfigDirectory(), fileName);
 
         File.WriteAllText(fullFileName, json);
 
-        return fileName;
+        return id;
     }
 
     public override GameConfiguration Load(string id)
     {
-        var jsonFilesName = FileSystemHelpers.GetConfigDirectory() + Path.DirectorySeparatorChar + id + ".json";
-        var jsonText = File.ReadAllText(jsonFilesName);
-        var conf = JsonSerializer.Deserialize<GameConfiguration>(jsonText, JsonOptions);
+        var path = Path.Combine(FileSystemHelpers.GetConfigDirectory(), id + ".json");
+        if (!File.Exists(path))
+        {
+            throw new FileNotFoundException($"Config with ID '{id}' not found.", path);
+        }
 
-        return conf ?? throw new NullReferenceException($"Config file {jsonFilesName} doesn't exist");
+        var jsonText = File.ReadAllText(path);
+        var conf = JsonSerializer.Deserialize<GameConfiguration>(jsonText, JsonOptions)
+                   ?? throw new InvalidOperationException($"Config file '{path}' is invalid.");
+
+        // Defensive: ensure the ID matches the filename (single source of truth).
+        if (conf.Id == Guid.Empty && Guid.TryParse(id, out var parsed))
+        {
+            conf.Id = parsed;
+        }
+
+        return conf;
     }
 
     public override void Delete(string id)
     {
-        var jsonFilesName = FileSystemHelpers.GetConfigDirectory() + Path.DirectorySeparatorChar + id + ".json";
-        if (File.Exists(jsonFilesName))
+        var path = Path.Combine(FileSystemHelpers.GetConfigDirectory(), id + ".json");
+        if (File.Exists(path))
         {
-            File.Delete(jsonFilesName);
+            File.Delete(path);
         }
     }
 }

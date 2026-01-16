@@ -1,6 +1,5 @@
 using BLL;
 using DAL;
-using DAL.Entities;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
@@ -116,10 +115,12 @@ public class NewModel : PageModel
             return RedirectToPage("/Games/Play", new { gameId });
         }
 
-        // Remote-link flow (EF only): create two seat tokens and redirect to /Games/Created to show join links.
+        // Remote-link flow: must be persistence-provider agnostic.
+        // Token mechanism exists only for EF multiplayer today, so keep within strict scope:
+        // 1) Do not hard-depend on EF types here.
+        // 2) If persistence backend isn't EF, fail with a clear message.
         if (_dbContext == null)
         {
-            // JSON provider has no DB tables for tokens; keep within strict scope by not enabling remote flow there.
             ModelState.AddModelError(string.Empty, "Remote-link games require EF persistence provider.");
             return Page();
         }
