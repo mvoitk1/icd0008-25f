@@ -18,10 +18,27 @@ public class ConfigRepositoryJson : IRepository<GameConfiguration, string>
         var dir = FileSystemHelpers.GetConfigDirectory();
 
         // Return deterministic order across platforms/backends.
+        // IMPORTANT: UI must display configuration Name, never Id (EF navigation can mask this).
         return Directory.EnumerateFiles(dir, "*.json")
             .Select(fullFileName => Path.GetFileNameWithoutExtension(fullFileName))
             .OrderBy(id => id, StringComparer.OrdinalIgnoreCase)
-            .Select(id => (id, id))
+            .Select(id =>
+            {
+                try
+                {
+                    var path = Path.Combine(dir, id + ".json");
+                    var jsonText = File.ReadAllText(path);
+                    var conf = JsonSerializer.Deserialize<GameConfiguration>(jsonText, JsonOptions);
+
+                    var name = conf?.Name?.Trim();
+                    return (id, string.IsNullOrWhiteSpace(name) ? id : name);
+                }
+                catch
+                {
+                    // Be resilient: if a single config file is malformed, keep list usable.
+                    return (id, id);
+                }
+            })
             .ToList();
     }
 
