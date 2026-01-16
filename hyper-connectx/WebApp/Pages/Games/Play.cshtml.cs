@@ -27,7 +27,11 @@ public class PlayModel : PageModel
     public string GameId { get; set; } = default!;
 
     public GameState State { get; private set; } = default!;
-
+ 
+    // Always resolve configuration explicitly by ConfigurationId.
+    // Never read configuration data from GameState (JSON provider does not embed it).
+    public GameConfiguration? Configuration { get; private set; }
+ 
     public GameBrain Brain { get; private set; } = default!;
 
     // View-model helpers (no game logic changes)
@@ -116,10 +120,24 @@ public class PlayModel : PageModel
         EffectiveToken = ResolveEffectiveTokenFromQueryOrCookie(GameId);
 
         State = _gameRepo.Load(GameId);
-
+ 
+        // Resolve template configuration explicitly (works for EF and JSON).
+        // If the referenced config was deleted, keep UI functional but avoid throwing.
+        if (!string.IsNullOrWhiteSpace(State.ConfigurationId))
+        {
+            try
+            {
+                Configuration = _configRepo.Load(State.ConfigurationId);
+            }
+            catch
+            {
+                Configuration = null;
+            }
+        }
+ 
         // Ensure board exists (EF provider projects it; JSON may have it persisted, but normalize just in case).
         State.Board = ProjectBoard(State.BoardWidth, State.BoardHeight, State.Moves);
-
+ 
         Brain = new GameBrain(State);
 
         // Multiplayer role resolution must not affect local games.
@@ -217,7 +235,10 @@ public class PlayModel : PageModel
             }
         }
 
-        if (loaded.Status != GameStatus.InProgress)
+        // Only reject moves if the game was ALREADY finished before this move attempt.
+        // The winning move must always be allowed; GameBrain + ApplyDerivedFieldsFromBrain
+        // are responsible for transitioning InProgress -> Finished.
+        if (loaded.Status == GameStatus.Finished)
         {
             Message = "Game is finished. No more moves allowed.";
             return RedirectToPage("/Games/Play", new { gameId, t });
@@ -396,7 +417,9 @@ public class PlayModel : PageModel
             }
         }
 
-        if (loaded.Status != GameStatus.InProgress)
+        // Only reject AI moves if the game was ALREADY finished before the attempt.
+        // (The move that finishes the game is allowed and will set state.Status via ApplyDerivedFieldsFromBrain.)
+        if (loaded.Status == GameStatus.Finished)
         {
             Message = "Game is finished.";
             return RedirectToPage("/Games/Play", new { gameId, t });
@@ -441,26 +464,25 @@ public class PlayModel : PageModel
 
     private static void ApplyDerivedFieldsFromBrain(GameState state, GameBrain brain)
     {
+        // Authoritative "turn" comes from the brain after the move (it toggles inside MakeMove()).
         state.NextMoveByBlue = brain.NextMoveByBlue;
 
-        // Update board projection
+        // Persist updated board projection (JSON provider relies on the persisted Board on reload;
+        // not persisting this causes mismatches between Moves/Board and can break win/finished handling).
         state.Board = ProjectBoard(state.BoardWidth, state.BoardHeight, state.Moves);
 
+        // Persist finished-state deterministically for BOTH win and draw.
+        // IMPORTANT: do NOT early-return before updating SavedAt (and any other derived fields added later).
         var win = brain.CheckWin();
-        if (win != null)
-        {
-            state.Status = GameStatus.Finished;
-            return;
-        }
+        var isDraw = win == null && brain.IsBoardFull();
 
-        if (brain.IsBoardFull())
-        {
-            state.Status = GameStatus.Finished;
-        }
-        else
-        {
-            state.Status = GameStatus.InProgress;
-        }
+        state.Status = (win != null || isDraw)
+            ? GameStatus.Finished
+            : GameStatus.InProgress;
+
+        // If game is finished, there is no "next" move from an authoritative perspective.
+        // Keep NextMoveByBlue in sync with the brain (already set above), but also ensure UI can treat finished state correctly
+        // via Status. (If later we add Winner/WinningCells fields, they must be persisted here as well.)
 
         state.SavedAt = DateTime.UtcNow;
     }

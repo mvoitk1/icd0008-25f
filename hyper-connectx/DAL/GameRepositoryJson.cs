@@ -66,15 +66,28 @@ public class GameRepositoryJson : IRepository<GameState, GameSummary>
 
     public override string Save(GameState state)
     {
-        var dir = state.Status == GameStatus.Finished
-            ? FileSystemHelpers.GetFinishedGameDirectory()
-            : FileSystemHelpers.GetInProgressGameDirectory();
-
         var fileName = $"{state.Id}.json";
-        var path = Path.Combine(dir, fileName);
+
+        var inProgressPath = Path.Combine(FileSystemHelpers.GetInProgressGameDirectory(), fileName);
+        var finishedPath = Path.Combine(FileSystemHelpers.GetFinishedGameDirectory(), fileName);
+
+        // Decision must be based on the NEW state being saved (not on what was previously on disk).
+        var destinationPath = state.Status == GameStatus.Finished
+            ? finishedPath
+            : inProgressPath;
+
+        // Temporary debug log to validate correct routing between inprogress/ and finished/
+        Console.WriteLine(
+            $"[GameRepositoryJson.Save] status={state.Status} source(inprogress)={inProgressPath} destination={destinationPath}");
 
         var json = JsonSerializer.Serialize(state, JsonOptions);
-        File.WriteAllText(path, json);
+        File.WriteAllText(destinationPath, json);
+
+        // If a game became finished, ensure it no longer exists under inprogress/
+        if (state.Status == GameStatus.Finished && File.Exists(inProgressPath))
+        {
+            File.Delete(inProgressPath);
+        }
 
         return state.Id;
     }

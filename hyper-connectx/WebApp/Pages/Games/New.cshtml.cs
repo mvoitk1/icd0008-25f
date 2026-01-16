@@ -69,24 +69,9 @@ public class NewModel : PageModel
 
         var config = _configRepo.Load(Input.ConfigurationId);
 
-        // Wrap-around is a per-game setting. For EF persistence, the game reads wrap-around from its linked configuration.
-        // To keep the setting locked per game without changing the database schema, we clone the configuration when needed.
-        if (config.WrapAround != Input.WrapAround)
-        {
-            var cloned = new GameConfiguration
-            {
-                Id = Guid.Empty,
-                Name = config.Name + " (wrap " + (Input.WrapAround ? "on" : "off") + ")",
-                BoardWidth = config.BoardWidth,
-                BoardHeight = config.BoardHeight,
-                WinCondition = config.WinCondition,
-                WrapAround = Input.WrapAround
-            };
-
-            var newConfigId = _configRepo.Save(cloned);
-            config = _configRepo.Load(newConfigId);
-        }
-
+        // Wrap-around is a per-game setting.
+        // IMPORTANT: configurations are immutable templates and must not be re-saved from game flows.
+        // So we persist the per-game wrap-around flag on GameState and keep ConfigurationId pointing to the selected template.
         var state = new GameState
         {
             Id = Guid.NewGuid().ToString(),

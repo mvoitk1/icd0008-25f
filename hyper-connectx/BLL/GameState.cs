@@ -42,7 +42,15 @@ public class GameState
     public GameStatus Status { get; set; } = GameStatus.InProgress;
 
     public List<GameMove> Moves { get; set; } = new();
+
+    // Configurations are immutable templates and must never be persisted from game saves.
+    // Persist only the template id and re-hydrate configuration through a config repository on load.
     public string? ConfigurationId { get; set; }
+
+    // Backward/forward guard: if any older/newer payload includes embedded configuration,
+    // we must ignore it during (de)serialization to prevent accidental duplication/resaving.
+    [System.Text.Json.Serialization.JsonIgnore]
+    public GameConfiguration? Configuration { get; set; }
 }
 
 public class GameMove
