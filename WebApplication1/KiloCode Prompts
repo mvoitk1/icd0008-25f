@@ -1,0 +1,1660 @@
+Create a markdown file named `photography_IMPLEMENTATION_PLAN.md` in the solution root.
+
+The file must contain:
+
+- Global coding constraints
+    
+- Domain entities
+    
+- Business rules
+    
+- Services to implement
+    
+- Implementation order
+    
+
+This file will be referenced by all future tasks and must not include any code.
+
+----
+
+Read `photography_IMPLEMENTATION_PLAN.md` in the solution root.
+
+Generate C# domain entity classes according to the plan.
+
+Rules:
+- One class per file
+- Properties only (no methods)
+- No business logic
+- Use IDs for relationships (no navigation properties)
+- Use decimal for money
+- Use DateTime for time
+- Follow naming exactly as in the plan
+
+Output only the C# classes.
+
+
+----
+
+Read `photography_IMPLEMENTATION_PLAN.md` located in the WebApplication2 project root before generating any code.
+
+Generate C# enums and constants required by the system, strictly following the plan.
+
+Rules:
+- Plain C# only
+- No external frameworks
+- No async/await
+- No business logic
+- No methods (constants and enums only)
+- Use clear, explicit naming
+- Do not invent requirements
+
+Must include:
+1. ClientTier enum with values:
+   - Bronze
+   - Silver
+   - Gold
+
+2. StudioSpaceType enum or equivalent identifiers for:
+   - DaylightStudio
+   - BlackoutStudio
+   - ProductTabletop
+
+3. Pricing-related constants including:
+   - Full day hours (8)
+   - Full day discount (10%)
+   - Gold tier discount (15%)
+   - Premium hour surcharge (+20 per hour)
+   - Assistant hourly rate (25)
+   - Orientation session fee (30)
+
+Output:
+- Only valid C# code
+- Enums and constants in appropriate files or a single static class
+- No explanations or comments
+
+
+----
+
+Read `photography_IMPLEMENTATION_PLAN.md` located in the WebApplication2 project root before generating any code.
+
+Generate simple in-memory repository classes for the domain entities defined in the plan.
+
+Global rules:
+- Plain C# only
+- No ASP.NET, no EF Core, no DbContext
+- No async/await
+- No dependency injection frameworks
+- No generic repository pattern
+- No interfaces or base repository classes
+- Use List<T> for storage
+- Explicit, readable code preferred over abstraction
+- Do not invent requirements
+
+Repository requirements:
+- One repository class per domain entity
+- Each repository contains a private List<T>
+- Methods:
+  - Add(entity)
+  - GetById(int id)
+  - GetAll()
+- No update or delete methods
+- No LINQ overengineering (simple FirstOrDefault is acceptable)
+
+Output:
+- Only valid C# code
+- Repository classes only
+- No comments or explanations
+
+------------------------------------------------------------------------
+
+
+Read `photography_IMPLEMENTATION_PLAN.md` located in the WebApplication2 project root before generating any code.
+
+Implement an `AvailabilityService` in plain C# according to the plan.
+
+Global rules:
+- Plain C# only
+- No ASP.NET, no EF Core, no DbContext
+- No async/await
+- No dependency injection frameworks
+- No interfaces or abstract base classes
+- Explicit, readable code preferred over abstraction
+- Do not invent requirements
+
+Service responsibilities:
+- Check if a StudioSpace is available for a given DateTime range
+- Check if an Assistant is available for a given DateTime range
+- Availability is determined by existing Bookings only
+- Use DateTime range overlap logic
+- Do NOT include pricing logic
+- Do NOT include assistant skill matching
+- Do NOT use AvailabilityBlock or any calendar abstractions
+
+Implementation details:
+- Accept existing bookings via repository access or method parameters
+- Implement clear methods such as:
+  - IsStudioSpaceAvailable(int studioSpaceId, DateTime start, DateTime end)
+  - IsAssistantAvailable(int assistantId, DateTime start, DateTime end)
+- Use simple overlap checks:
+  - Two ranges overlap if start < existingEnd AND end > existingStart
+
+Output:
+- Only valid C# code
+- One AvailabilityService class
+- No comments or explanations
+
+------------------------------------------------------------------------
+
+Read `photography_IMPLEMENTATION_PLAN.md` located in the WebApplication2 project root before generating any code.
+
+Implement an `AssistantMatchingService` in plain C# according to the plan.
+
+Global rules:
+- Plain C# only
+- No ASP.NET, no EF Core, no DbContext
+- No async/await
+- No dependency injection frameworks
+- No interfaces or abstract base classes
+- Explicit, readable code preferred over abstraction
+- Do not invent requirements
+
+Service responsibilities:
+- Match assistants to a given ShootType based on assistant specialty
+- Ensure assistants are available for the requested DateTime range
+- Use AvailabilityService to check availability
+- Do NOT book assistants
+- Do NOT calculate pricing
+- Do NOT validate equipment
+- Do NOT use AvailabilityBlock or calendar abstractions
+
+Implementation details:
+- Accept required repositories and AvailabilityService via constructor
+- Implement a method such as:
+  - GetAvailableAssistantsForShoot(int shootTypeId, DateTime start, DateTime end)
+- Match assistant specialty to ShootType name or identifier
+- Return a list of suitable Assistant objects
+
+Output:
+- Only valid C# code
+- One AssistantMatchingService class
+- No comments or explanations
+
+
+------------------------------------------------------------------------
+
+Read `photography_IMPLEMENTATION_PLAN.md` located in the WebApplication2 project root before generating any code.
+
+Implement a `BookingService` in plain C# according to the plan and existing codebase.
+
+Global rules:
+- Plain C# only
+- No ASP.NET, no EF Core, no DbContext
+- No async/await
+- No dependency injection frameworks
+- No interfaces or abstract base classes
+- Explicit, readable code preferred over abstraction
+- Do not invent requirements
+
+BookingService responsibilities:
+- Create a new Booking
+- Validate studio availability using AvailabilityService
+- Validate assistant availability using AvailabilityService
+- Validate assistant skill matching using AssistantMatchingService
+- Validate equipment rental rules using EquipmentService (if present)
+- Calculate total price using PricingService
+- Update client lifetime spend
+- Update client tier based on lifetime spend
+- Save booking and related BookingAssistant and BookingEquipment entries
+
+Constraints:
+- Do NOT calculate pricing logic directly
+- Do NOT process payments
+- Do NOT check assistant availability manually
+- Do NOT modify PricingService or AvailabilityService
+- Do NOT introduce new entities
+
+Implementation details:
+- Accept required repositories and services via constructor
+- Implement a public method such as:
+  - CreateBooking(
+      int clientId,
+      int shootTypeId,
+      int studioSpaceId,
+      DateTime start,
+      DateTime end,
+      List<BookingAssistant> assistants,
+      List<BookingEquipment> equipment
+    )
+- Throw clear ArgumentException or InvalidOperationException when rules are violated
+- Persist the booking using repositories
+- Update Client:
+  - LifetimeSpend
+  - TierStatus (Bronze / Silver / Gold)
+
+Output:
+- Only valid C# code
+- One BookingService class
+- No comments or explanations
+
+
+-----------------
+
+
+
+
+Read the existing `photography_IMPLEMENTATION_PLAN.md` located in the WebApplication2 project root.
+
+Update the document to reflect that this project is a WORKING UI WEB APPLICATION in addition to backend logic.
+
+Rules:
+- Do NOT remove existing sections
+- Do NOT add code blocks
+- Do NOT include implementation code
+- Modify and extend the plan text only
+- Keep wording clear, concise, and exam-appropriate
+- Do not invent features outside the stated requirements
+
+Required changes to the plan:
+
+1. Update the Purpose section to explicitly state:
+   - The application includes a working web UI (Razor Pages or MVC)
+   - UI demonstrates interaction with domain services
+
+2. Extend Global Constraints to include:
+   - Clean separation between UI, business logic, and data access
+   - UI layer must not contain business logic
+   - All UI-triggered data operations must use async/await
+   - Domain services may remain synchronous
+
+3. Add a new section titled:
+   ## UI Layer Responsibilities
+   Include:
+   - Razor Pages are used for the UI
+   - PageModels call domain services only
+   - No pricing, availability, or booking logic in UI
+   - UI is responsible for user interaction and validation feedback
+
+4. Add a new section titled:
+   ## Validation Strategy
+   Include:
+   - Data Annotations used for simple field validation in UI models
+   - FluentValidation (or equivalent) used for cross-field or complex rules
+   - Domain services still enforce core business rules
+
+5. Add a new section titled:
+   ## Async Strategy
+   Include:
+   - All UI operations use async/await
+   - Synchronous domain services are invoked from async UI methods
+   - No async logic required inside repositories for this project scope
+
+6. Add a new section titled:
+   ## Minimal UI Scope
+   Define:
+   - At least one complete UI flow (Create Booking)
+   - Optional listing view for bookings
+   - UI exists to demonstrate architecture, not full product completeness
+
+7. Add a new section titled:
+   ## UX Considerations (Minimal Implementation)
+   Include:
+   - Responsive layout using existing CSS framework
+   - Inline validation messages
+   - Confirmation dialogs for destructive actions
+   - Toast-style feedback via UI messages
+   - Basic dark/light mode toggle
+   - Keyboard-accessible forms
+   - Accessibility handled through semantic HTML
+   - Non-applicable UX requirements may be acknowledged but not implemented
+
+8. Update the Implementation Order section to append:
+   - UI Razor Pages
+   - Validation
+   - UX feedback elements
+
+Output:
+- The updated `photography_IMPLEMENTATION_PLAN.md` only
+- No code
+- No explanations
+
+
+
+------------
+
+
+Read `photography_IMPLEMENTATION_PLAN.md` in the WebApplication2 project root.
+
+The file currently contains duplicated sections due to a partial rewrite.
+
+Task:
+- Produce a CLEANED version of the document
+- Preserve ALL UNIQUE CONTENT
+- REMOVE duplicated sections
+- Ensure each section appears only once
+- Keep section order logical and consistent
+- Do NOT add new content
+- Do NOT remove UI, async, validation, or UX sections
+- Do NOT include code blocks
+
+Output:
+- The full cleaned `photography_IMPLEMENTATION_PLAN.md` only
+
+
+-----
+
+Read `photography_IMPLEMENTATION_PLAN.md` in the WebApplication2 project root.
+
+Check `Program.cs` and ensure the following services and repositories are registered in the built-in DI container:
+- BookingService
+- PricingService
+- AvailabilityService
+- AssistantMatchingService
+- EquipmentService (if it exists)
+- All in-memory repositories used by these services (ClientRepository, BookingRepository, StudioSpaceRepository, EquipmentRepository, AssistantRepository, ShootTypeRepository, BookingAssistantRepository, BookingEquipmentRepository)
+
+Rules:
+- Do not add external frameworks
+- Do not refactor existing code
+- Only add missing service registrations
+- Keep registrations simple (Scoped is preferred; Singleton is acceptable for in-memory repositories if already used)
+
+Output:
+- Only the updated `Program.cs` (or only the added lines with clear placement instructions if you cannot safely rewrite full file)
+
+
+------
+
+
+Read `photography_IMPLEMENTATION_PLAN.md` located in the WebApplication2 project root before generating any code.
+
+Create a minimal Razor Pages feature to list bookings.
+
+Create the following files:
+- Pages/Bookings/Index.cshtml
+- Pages/Bookings/Index.cshtml.cs
+
+Requirements (must follow all):
+
+Authorization:
+- Require authentication for the page using the [Authorize] attribute.
+
+PageModel:
+- Use async/await in OnGetAsync.
+- Load bookings from BookingRepository (do NOT put business logic in UI).
+- Do not calculate pricing or availability in the UI.
+- Inject BookingRepository via constructor.
+- Optionally inject ILogger for basic logging.
+- Handle errors gracefully:
+  - Log technical errors server-side.
+  - Show a user-friendly error message via TempData["Error"].
+
+UI / View:
+- Mobile-first responsive layout using existing Bootstrap styles.
+- Display a table with at least these columns:
+  - Booking Id
+  - Start time
+  - End time
+  - ClientId
+  - StudioSpaceId
+  - Final price (or pricing summary field if present on Booking)
+- Add a visible button or link to `/Bookings/Create`.
+- Display toast-style feedback using TempData:
+  - TempData["Success"]
+  - TempData["Error"]
+- Ensure the page is keyboard accessible (standard HTML table and links).
+
+Constraints:
+- Do NOT add new business logic.
+- Do NOT call BookingService for listing unless it already exposes a read method.
+- Do NOT use EF Core directly if repositories already exist.
+- Do NOT add JavaScript frameworks.
+- Keep code explicit and readable.
+
+Output:
+- Only the full contents of:
+  - Pages/Bookings/Index.cshtml
+  - Pages/Bookings/Index.cshtml.cs
+- No explanations or commentary.
+
+
+
+----
+
+
+Read `photography_IMPLEMENTATION_PLAN.md` located in the WebApplication2 project root before generating any code.
+
+Create a Razor Pages feature for creating a booking.
+
+Create the following files:
+- Pages/Bookings/Create.cshtml
+- Pages/Bookings/Create.cshtml.cs
+
+Authorization:
+- Require authentication using the [Authorize] attribute.
+
+PageModel requirements:
+- Use async/await for all handlers.
+- Inject the following via constructor:
+  - BookingService
+  - ClientRepository
+  - ShootTypeRepository
+  - StudioSpaceRepository
+  - ILogger<CreateModel>
+- Do NOT put business logic in the UI.
+- Do NOT calculate pricing or availability in the UI.
+
+UI input model:
+- Use a UI-bound input model (nested or separate class), e.g. CreateBookingInputModel.
+- Apply DataAnnotations for simple validation:
+  - ClientId: required, range > 0
+  - ShootTypeId: required, range > 0
+  - StudioSpaceId: required, range > 0
+  - Start: required, DateTime
+  - End: required, DateTime
+
+Handlers:
+- OnGetAsync:
+  - Load dropdown options for Clients, ShootTypes, and StudioSpaces from repositories.
+  - Use async/await (Task-based wrapper is acceptable).
+- OnPostAsync:
+  - Validate ModelState.
+  - If invalid, reload dropdowns and redisplay the form.
+  - Do NOT perform manual availability or pricing checks here (delegate later).
+  - Do NOT create assistants or equipment here yet.
+
+View requirements (Create.cshtml):
+- Mobile-first responsive form using Bootstrap.
+- Use tag helpers:
+  - asp-for for inputs
+  - asp-items for dropdowns
+  - asp-validation-for for inline validation
+  - asp-validation-summary for model-level errors
+- Fields to include:
+  - Client (dropdown)
+  - Shoot type (dropdown)
+  - Studio space (dropdown)
+  - Start time (datetime-local)
+  - End time (datetime-local)
+- Submit button labeled “Create booking”.
+- Link back to /Bookings/Index.
+- Ensure keyboard accessibility (no custom JS required).
+
+Constraints:
+- Do NOT call BookingService in this step (that will be wired in the next step).
+- Do NOT add JavaScript frameworks.
+- Keep code explicit and readable.
+
+Output:
+- Only the full contents of:
+  - Pages/Bookings/Create.cshtml
+  - Pages/Bookings/Create.cshtml.cs
+- No explanations or commentary.
+
+
+--------------------
+
+Read `photography_IMPLEMENTATION_PLAN.md` located in the WebApplication2 project root before generating any code.
+
+Add FluentValidation (or equivalent) to support complex UI validation for the Create Booking flow.
+
+Rules:
+- Keep changes minimal and focused
+- Do NOT refactor existing domain services
+- Do NOT move business logic out of BookingService
+- FluentValidation is for UI feedback only, not as the source of truth
+- Do NOT add validation logic to Razor views
+
+Tasks:
+
+1) Package setup
+- If FluentValidation is not already installed, add the appropriate FluentValidation package for ASP.NET Core Razor Pages.
+- Register FluentValidation in Program.cs using the simplest supported approach.
+
+2) Validator creation
+- Create a validator class for the Create Booking input model used in:
+  Pages/Bookings/Create.cshtml.cs
+- Place the validator in a clear folder such as:
+  - Validators
+  - Or Pages/Bookings/Validators
+
+Validation rules to implement:
+- End must be strictly greater than Start
+- Booking duration must be greater than 0
+- Booking duration must not exceed 8 hours
+- Provide clear, user-friendly validation messages
+
+3) Integration
+- Ensure the validator is automatically invoked during model binding.
+- Validation failures must appear in:
+  - asp-validation-for
+  - asp-validation-summary
+- Do NOT manually invoke the validator in the PageModel unless required by the setup.
+
+Constraints:
+- Do NOT duplicate availability or pricing rules
+- Do NOT access repositories inside the validator
+- Keep rules deterministic and easy to read
+
+Output:
+- Only the added or modified files:
+  - Program.cs changes (if any)
+  - Validator class file
+  - Minimal edits to Create.cshtml.cs if required for integration
+- No explanations or commentary
+
+
+-----------------
+
+Task: Add Bookings page to main UI navigation.
+
+Context:
+- This is an ASP.NET Core Razor Pages application.
+- Pages /Bookings/Index and /Bookings/Create already exist and work.
+- The issue is only discoverability from the UI.
+
+Instructions:
+1. Open Pages/Shared/_Layout.cshtml.
+2. Locate the main navbar <ul class="navbar-nav flex-grow-1">.
+3. Add a new nav item linking to the Bookings index page using asp-page="/Bookings/Index".
+4. Do NOT change authentication, authorization, layout structure, or styling.
+5. Do NOT add new pages, logic, or scripts.
+6. Output only the updated _Layout.cshtml file (or the minimal diff if supported).
+
+Acceptance criteria:
+- A visible "Bookings" link appears in the top navigation.
+- Clicking it navigates to /Bookings/Index.
+- No other behavior changes.
+
+
+--------------------
+
+Task: Create a NEW extended implementation plan for a role-based photography studio booking platform.
+
+Context:
+- An existing minimal implementation plan already exists.
+- This task creates a NEW plan that reflects an expanded product vision.
+- Existing domain services (AvailabilityService, PricingService, BookingService, repositories) are assumed to exist and should be reused.
+- This plan will guide future development; it is not exam-limited.
+
+File to create:
+- photography_EXTENDED_IMPLEMENTATION_PLAN.md
+- Place it in the solution root.
+
+Global rules:
+- Do NOT generate code.
+- Do NOT reference exams or coursework.
+- Write as a real product architecture document.
+- Be explicit, structured, and implementation-oriented.
+- Prefer clarity over brevity.
+
+The plan MUST include the following sections:
+
+---
+
+## 1. Product Vision & Goals
+- Describe the platform as a role-based photography studio booking system.
+- Support customers and employees with different UI experiences.
+- Emphasize live pricing, availability awareness, and transparent booking.
+
+---
+
+## 2. User Roles & Identity Model
+- Define roles:
+  - Customer
+  - Employee
+- Describe role selection during registration (checkbox or choice).
+- Describe how roles are stored (ASP.NET Core Identity roles or profile flags).
+- Define authorization boundaries:
+  - Customer-only pages
+  - Employee-only pages
+  - Shared pages
+
+---
+
+## 3. High-Level Architecture
+- UI layer (Razor Pages, role-based navigation)
+- UI orchestration layer (multi-step booking flow)
+- Domain/application services (pricing, availability, booking)
+- Persistence layer (repositories / EF Core)
+- Emphasize that domain services remain the single source of truth.
+
+---
+
+## 4. Booking Draft & Multi-Step Flow
+- Introduce a UI-only BookingDraft concept:
+  - Temporary
+  - Stored in session or scoped state
+  - Not persisted to database
+- Describe booking wizard steps:
+  1. Select studio space
+  2. Select date & time
+  3. Availability confirmation
+  4. Equipment & assistant selection
+  5. Live pricing preview
+  6. Final confirmation
+- Clarify when BookingService.CreateBooking is called (final step only).
+
+---
+
+## 5. Customer Experience
+- Studio discovery:
+  - List studios with descriptions, prices, supported shoot types
+- Availability checking:
+  - Show available studios for chosen date/time
+- Equipment selection:
+  - List rentable equipment with prices
+  - Enforce training/orientation rules
+- Live pricing:
+  - Display running total and breakdown
+  - Update as selections change
+- Booking confirmation:
+  - Final review screen
+  - Explicit confirmation action
+
+---
+
+## 6. Employee Experience
+- Employee dashboard overview
+- Booking management:
+  - View all bookings
+  - View pricing breakdowns
+- Resource visibility:
+  - Studio usage
+  - Equipment usage & maintenance indicators
+- Emphasize read-heavy, administrative UI.
+
+---
+
+## 7. Pricing Strategy
+- Describe PricingService as:
+  - Quote engine
+  - Final pricing authority
+- Pricing rules:
+  - Studio hourly rates
+  - Full-day discounts
+  - Gold tier discounts
+  - Premium time surcharges
+  - Equipment and assistant costs
+  - Orientation fees
+- Explain pricing preview vs final pricing.
+
+---
+
+## 8. Availability Strategy
+- Describe how AvailabilityService is used:
+  - Studio availability
+  - Assistant availability
+- Clarify that UI never infers availability.
+- Optional future enhancements (suggested slots, alternatives).
+
+---
+
+## 9. Validation & Error Handling
+- UI-level validation:
+  - DataAnnotations
+  - FluentValidation
+- Domain-level enforcement:
+  - BookingService and PricingService
+- User-friendly error feedback
+- Technical logging server-side.
+
+---
+
+## 10. UX & Interaction Design
+- Role-based navigation
+- Multi-step wizard UI
+- Sticky/live pricing summary panel
+- Accessibility considerations
+- Mobile-first layout
+- Confirmation dialogs for booking
+- Clear feedback at each step.
+
+---
+
+## 11. Data Persistence & Lifecycle
+- When drafts exist vs bookings persist
+- How client history and tiers update
+- Equipment usage tracking
+- Maintenance thresholds (e.g., vintage chair restoration).
+
+---
+
+## 12. Implementation Phases
+Provide a realistic phased roadmap:
+1. Identity & roles
+2. Customer booking wizard
+3. Live pricing preview
+4. Employee views
+5. Resource tracking & maintenance
+6. UX refinement
+
+---
+
+Output requirements:
+- Output ONLY the contents of photography_EXTENDED_IMPLEMENTATION_PLAN.md
+- No code blocks
+- No commentary outside the document
+
+--------
+
+Implement Identity role seeding for roles: "Customer" and "Employee".
+
+Rules:
+- Use ASP.NET Core Identity RoleManager<IdentityRole>.
+- Seed roles at application startup in Program.cs.
+- Do not add external packages.
+- Keep code minimal and reliable (create role if missing).
+- Output only the updated Program.cs (or a minimal helper class + Program.cs changes if necessary).
+
+
+---
+
+Task: Extend the Identity Register page to allow the user to choose a role.
+
+Context:
+- ASP.NET Core Razor Pages app using Identity UI.
+- Identity roles "Customer" and "Employee" already exist and are seeded at startup.
+- Registration currently creates users without assigning roles.
+
+Requirements:
+1. Modify the Register UI to include a role selection.
+   - Use a radio button group with two options:
+     - Customer (default selected)
+     - Employee
+   - The field must be required.
+   - Keep markup accessible (fieldset + legend + labels).
+
+2. Modify the Register input model to include:
+   - string SelectedRole
+   - Validate that the value is either "Customer" or "Employee".
+
+3. Do NOT assign the role yet.
+   - This step is UI + model only.
+   - Role assignment will be handled in the next step.
+
+Constraints:
+- Do NOT change navigation.
+- Do NOT add authorization attributes.
+- Do NOT change login behavior.
+- Do NOT introduce business logic.
+
+Output:
+- Only the modified Register Razor page and its related code-behind / model files.
+
+
+-----
+
+
+TASK: Implement role-aware navigation and page authorization.
+
+CONTEXT:
+- ASP.NET Core Razor Pages app with Identity.
+- Identity roles already exist and are seeded: "Customer" and "Employee".
+- Registration UI collects SelectedRole but role assignment is NOT yet implemented.
+- Booking pages exist under /Pages/Bookings.
+- Domain logic and services are already implemented and must NOT be modified.
+
+GOALS:
+1. Make the UI navigation role-aware.
+2. Enforce role-based access at the page level.
+3. Do NOT introduce new business logic.
+4. Do NOT change booking, pricing, or availability logic.
+5. Keep changes minimal, explicit, and readable.
+
+STEP 1 — Role-aware navigation:
+- Update Pages/Shared/_Layout.cshtml.
+- Show navigation links conditionally based on user role:
+  - If user is in role "Customer":
+    - Show links:
+      - "Studios" (placeholder, can point to /Index)
+      - "Book" → /Bookings/Create
+      - "My Bookings" → /Bookings/Index
+  - If user is in role "Employee":
+    - Show links:
+      - "Dashboard" (placeholder page to be added later)
+      - "All Bookings" → /Bookings/Index
+      - "Resources" (placeholder)
+- Shared links (Home, Privacy, Account/Login/Logout) must remain unchanged.
+- Use User.IsInRole(...) checks only.
+- Do NOT rely on hiding links for security — authorization comes next.
+
+STEP 2 — Page-level authorization:
+- Apply authorization attributes:
+  - Pages/Bookings/Create → [Authorize(Roles = "Customer")]
+  - Pages/Bookings/Index:
+    - Allow both roles for now:
+      [Authorize(Roles = "Customer,Employee")]
+- Do NOT change PageModel logic beyond adding attributes.
+
+STEP 3 — Safety constraints:
+- Do NOT assign roles during registration yet.
+- Do NOT add new Razor Pages except placeholders if absolutely required.
+- Do NOT modify domain services or repositories.
+- Do NOT refactor existing UI unless required for navigation.
+
+OUTPUT REQUIREMENTS:
+- Show only the files that were changed.
+- Explain briefly (1–2 lines per file) what was changed and why.
+
+
+-----
+
+
+
+TASK: Introduce BookingDraft infrastructure for a multi-step customer booking wizard.
+
+CONTEXT:
+- ASP.NET Core Razor Pages app with Identity and role-based authorization.
+- Customer booking will be a multi-step wizard.
+- Domain services (AvailabilityService, PricingService, BookingService) already exist and must NOT be modified.
+- BookingDraft is a UI-only concept and must NOT be persisted to the database.
+
+GOALS:
+1. Introduce a BookingDraft model to hold temporary booking selections.
+2. Store the draft in the user session.
+3. Provide a simple service to manage the draft lifecycle.
+4. Prepare the app for a multi-step booking wizard without implementing UI steps yet.
+
+REQUIREMENTS:
+
+1. BookingDraft model:
+   - Create a new class BookingDraft with fields such as:
+     - StudioSpaceId (nullable)
+     - StartDateTime (nullable)
+     - EndDateTime (nullable)
+     - SelectedEquipment (collection of equipment id + quantity)
+     - SelectedAssistants (collection or count)
+   - This model is UI-only and must not reference EF entities.
+
+2. BookingDraftService:
+   - Create a service responsible for:
+     - GetDraft()
+     - SaveDraft(BookingDraft draft)
+     - ClearDraft()
+   - Store the draft in session using JSON serialization.
+   - Handle missing or expired drafts gracefully.
+
+3. Session configuration:
+   - Enable session support in Program
+
+----
+
+
+
+TASK: Implement Booking Wizard – Step 1 (Select Studio and Date/Time).
+
+CONTEXT:
+- ASP.NET Core Razor Pages app.
+- Customer-only booking wizard using a session-backed BookingDraft.
+- BookingDraftService already exists and is wired.
+- Domain services must NOT be modified.
+
+GOALS:
+1. Create the first wizard page where a customer selects:
+   - Studio space
+   - Start date/time
+   - End date/time
+2. Persist selections into BookingDraft.
+3. Prepare for subsequent wizard steps.
+
+REQUIREMENTS:
+
+1. Create a new Razor Page:
+   - Path: /Pages/Customer/Booking/Step1.cshtml + .cshtml.cs
+   - Apply [Authorize(Roles = "Customer")].
+
+2. Page behavior:
+   - On GET:
+     - Load existing BookingDraft (if any).
+     - Populate form fields from the draft.
+     - Load available studio spaces from StudioSpaceRepository (read-only).
+   - On POST:
+     - Validate inputs (required, end > start).
+     - Update BookingDraft with:
+       - StudioSpaceId
+       - StartDateTime
+
+
+---
+
+
+TASK: Implement Booking Wizard – Step 2 (Availability Confirmation).
+
+CONTEXT:
+- ASP.NET Core Razor Pages app.
+- Customer-only booking wizard.
+- BookingDraftService exists and contains:
+  - StudioSpaceId
+  - StartDateTime
+  - EndDateTime
+- AvailabilityService exists and is authoritative.
+
+GOALS:
+1. Confirm studio availability for the selected time range.
+2. Provide clear user feedback.
+3. Allow safe progression or adjustment.
+
+REQUIREMENTS:
+
+1. Create a new Razor Page:
+   - Path: /Pages/Customer/Booking/Step2.cshtml + .cshtml.cs
+   - Apply [Authorize(Roles = "Customer")].
+
+2. On GET:
+   - Load BookingDraft via BookingDraftService.
+   - If required draft fields are missing, redirect back to Step1.
+   - Call AvailabilityService.IsStudioSpaceAvailable(
+       draft.StudioSpaceId,
+       draft.StartDateTime,
+       draft.EndDateTime
+     ).
+   - Store the result in a view model property (IsAvailable).
+
+3. UI behavior:
+   - If available:
+     - Show a clear “Available” confirmation message.
+     - Show a “Next” button linking to /Customer/Booking/Step3 (placeholder).
+   - If unavailable:
+     - Show a clear “Not available” message.
+     - Show a “Back” button linking to Step1.
+
+4. Constraints:
+   - Do NOT persist anything to the database.
+   - Do NOT modify BookingDraft in this step.
+   - Do NOT implement Step3 yet (placeholder only).
+   - Do NOT calculate pricing.
+
+OUTPUT REQUIREMENTS:
+- Show only newly added files.
+- Briefly explain each file (1–2 lines).
+
+
+
+-------
+
+
+TASK: Implement Booking Wizard – Step 3 (Equipment & Assistant Selection).
+
+CONTEXT:
+- ASP.NET Core Razor Pages app.
+- Customer-only booking wizard.
+- BookingDraftService exists and persists draft in session.
+- EquipmentRepository and AssistantRepository exist.
+- PricingService exists but final pricing is handled later.
+
+GOALS:
+1. Allow customers to select optional equipment and assistants.
+2. Persist selections into BookingDraft.
+3. Prepare the draft for pricing preview.
+
+REQUIREMENTS:
+
+1. Create a new Razor Page:
+   - Path: /Pages/Customer/Booking/Step3.cshtml + .cshtml.cs
+   - Apply [Authorize(Roles = "Customer")].
+
+2. On GET:
+   - Load BookingDraft via BookingDraftService.
+   - If required fields (StudioSpaceId, StartDateTime, EndDateTime) are missing, redirect to Step1.
+   - Load available equipment from EquipmentRepository (read-only).
+   - Load assistants from AssistantRepository (read-only).
+
+3. On POST:
+   - Bind selected equipment quantities (equipmentId → quantity).
+   - Bind assistant selection (simple count or list of ids).
+   - Update BookingDraft:
+     - SelectedEquipment
+     - SelectedAssistantIds or SelectedAssistantCount
+   - Save draft via BookingDraftService.
+   - Redirect to /Customer/Booking/Step4 (placeholder).
+
+4. UI:
+   - Equipment list with quantity inputs.
+   - Clear labels showing prices.
+   - Assistant option kept minimal (count-based is acceptable).
+   - Back button → Step2.
+   - Next button → Step4.
+
+5. Constraints:
+   - Do NOT persist to database.
+   - Do NOT create bookings.
+   - Do NOT enforce maintenance or training rules yet (display-only hints allowed).
+   - Do NOT finalize pricing.
+
+OUTPUT REQUIREMENTS:
+- Show only newly added files.
+- Briefly explain each file (1–2 lines).
+
+
+----
+
+TASK: Make BookingDraftService async-compatible and fix Step2/Step4 compile errors
+while preserving async/await usage in Razor Pages.
+
+CONTEXT:
+- Examiner requires async/await for UI-triggered operations.
+- BookingDraftService currently exposes only synchronous methods:
+  - BookingDraft GetDraft()
+  - void SaveDraft(BookingDraft draft)
+- Step2 and Step4 incorrectly call GetDraftAsync() which does not exist.
+- Session access is synchronous, but async wrappers are acceptable.
+
+GOALS:
+1. Keep Razor Page handlers async.
+2. Add async-compatible methods to BookingDraftService.
+3. Fix all compile errors in Step2 and Step4.
+4. Do NOT change domain logic or booking flow.
+
+IMPLEMENTATION DETAILS:
+
+1. Update BookingDraftService:
+   - Add:
+     Task<BookingDraft> GetDraftAsync()
+     Task SaveDraftAsync(BookingDraft draft)
+     Task ClearDraftAsync()
+   - Each async method should internally call the existing synchronous method
+     and return Task.FromResult(...) or Task.CompletedTask.
+   - Do NOT remove or change existing synchronous methods.
+
+2. Step2.cshtml.cs:
+   - Keep OnGetAsync().
+   - Use await _bookingDraftService.GetDraftAsync().
+   - Do NOT await AvailabilityService.IsStudioSpaceAvailable()
+     (it returns bool).
+   - Ensure DateTimes use UtcDateTime.
+
+3. Step4.cshtml.cs:
+   - Keep async OnGetAsync().
+   - Use await _bookingDraftService.GetDraftAsync().
+   - Leave ResolveClientIdAsync() unchanged.
+   - Ensure PricingService.CalculatePrice() uses DateTime, not DateTimeOffset.
+
+4. Step4.cshtml:
+   - Fix Razor scoping issues causing “Closing brace expected”.
+   - No logic changes; only correct Razor block boundaries.
+
+CONSTRAINTS:
+- Do NOT refactor domain services.
+- Do NOT introduce persistence or locking.
+- Do NOT change wizard flow or UX.
+- Show ONLY modified files.
+
+OUTPUT:
+- Modified files only.
+- One-sentence explanation per file.
+
+
+------
+
+
+TASK: Implement Booking Wizard Step 5 (Final Confirmation & Booking Creation).
+
+CONTEXT:
+- Steps 1–4 of the customer booking wizard are complete.
+- BookingDraft is stored in session and contains:
+  - StudioSpaceId
+  - StartDateTime / EndDateTime
+  - SelectedEquipment
+  - SelectedAssistantCount
+- Step 4 showed a pricing preview only (no persistence).
+
+GOAL:
+Create a final confirmation step that:
+- Revalidates availability
+- Recalculates pricing
+- Creates the booking exactly once
+- Clears the draft
+- Shows a success page
+
+IMPLEMENTATION DETAILS:
+
+1. Add Razor Page:
+   /Pages/Customer/Booking/Step5.cshtml
+   /Pages/Customer/Booking/Step5.cshtml.cs
+
+2. Security:
+   - [Authorize(Roles = "Customer")]
+
+3. OnGetAsync():
+   - Load draft via await BookingDraftService.GetDraftAsync()
+   - If draft incomplete → redirect to Step1
+   - Display a final “Review & Confirm” summary (read-only)
+
+4. OnPostConfirmAsync():
+   - Reload draft (do NOT trust hidden fields)
+   - Resolve ClientId (reuse existing logic)
+   - Re-check availability using AvailabilityService
+   - If unavailable → show error, redirect to Step1 or Step2
+   - Recalculate pricing using PricingService
+   - Call BookingService.CreateBooking() exactly once
+   - Clear draft via BookingDraftService.ClearDraftAsync()
+   - Redirect to a success page (or same page with confirmation state)
+
+5. UX:
+   - Show booking reference ID
+   - Show final total
+   - Provide link to “My bookings”
+
+CONSTRAINTS:
+- Do NOT modify domain services
+- Do NOT persist draft data
+- Do NOT reuse Step4 pricing results
+- Do NOT add business rules to UI
+- Use async/await consistently
+- Show only newly added or modified files
+
+OUTPUT:
+- Modified/new files only
+- One-sentence explanation per file
+
+
+
+------
+
+
+
+Task: Fix application startup crash caused by TempData serialization in Booking Wizard Step 5.
+
+Context
+
+The application crashes on startup with:
+
+TempData serializer cannot serialize property 
+'Step5Model.ConfirmedFinalTotal' of type 'System.Nullable<decimal>'
+
+
+ASP.NET Core’s default TempData serializer does not support decimal or decimal?.
+The crash occurs during Razor Pages endpoint discovery, before the app starts.
+
+Required changes
+
+Do NOT store decimal or decimal? in TempData
+
+Keep domain logic unchanged (pricing stays decimal in domain/services)
+
+Only adjust UI-layer TempData usage
+
+
+-----
+
+
+
+> **Task:** Make the customer booking flow usable and realistic by seeding required domain data, fixing customer UX, and enforcing proper role separation — without changing domain logic or architecture.
+
+---
+
+### **Part 1 — Seed required domain data (in-memory only)**
+
+Seed data at application startup **only if repositories are empty**.
+
+#### **Studio spaces**
+
+Seed exactly **3 StudioSpace** entries:
+
+1. **Daylight Studio**
+    
+    - Description: "Large windows, 80m²"
+        
+    - HourlyRate: 65
+        
+    - StudioSpaceType: DaylightStudio
+        
+2. **Blackout Studio**
+    
+    - Description: "Controlled lighting, 60m²"
+        
+    - HourlyRate: 55
+        
+    - StudioSpaceType: BlackoutStudio
+        
+3. **Product / Tabletop Area**
+    
+    - Description: "Small items, macro setups"
+        
+    - HourlyRate: 35
+        
+    - StudioSpaceType: ProductTabletop
+        
+
+---
+
+#### **Equipment**
+
+Seed equipment with pricing and constraints:
+
+- Lighting Kit — €40 per session
+    
+- Backdrop System — €15 per session
+    
+- Vintage Chair — €25 per session
+    
+    - UsageCount = 200
+        
+    - NeedsMaintenance = true
+        
+- Medium Format Digital Camera
+    
+    - RequiresOrientation = true
+        
+    - OrientationFee = €30
+        
+
+---
+
+#### **Assistants**
+
+Seed assistants with:
+
+- Name
+    
+- HourlyRate = €25
+    
+- Skill specialization:
+    
+    - Fashion
+        
+    - Product
+        
+    - General
+        
+
+---
+
+#### **Shoot types (internal only)**
+
+Seed shoot types:
+
+- Fashion
+    
+- Corporate
+    
+- Product
+    
+
+> These are **not shown in customer UI** and are used only for pricing and assistant matching.
+
+---
+
+### **Part 2 — Customer booking UX fixes**
+
+#### **Customer booking entry**
+
+- Customers must start booking only via:
+    
+    `/Customer/Booking/Step1`
+    
+- Remove all customer navigation paths to:
+    
+    `Pages/Bookings/Create`
+    
+
+---
+
+#### **Authorization**
+
+- Add:
+    
+    `[Authorize(Roles = "Employee")]`
+    
+    to `Pages/Bookings/Create.cshtml.cs`
+    
+- Customer wizard pages remain:
+    
+    `[Authorize(Roles = "Customer")]`
+    
+
+---
+
+### **Part 3 — Navigation cleanup**
+
+Update `_Layout.cshtml`:
+
+#### Customer sees:
+
+- “Book studio” → `/Customer/Booking/Step1`
+    
+- “My bookings”
+    
+
+#### Employee sees:
+
+- “All bookings”
+    
+- “Dashboard”
+    
+- “Resources”
+    
+
+Do **not** rely on navigation hiding for security — authorization attributes must enforce access.
+
+---
+
+### **Part 4 — Fix customer-facing labels & inputs**
+
+Customer wizard UI must:
+
+- Rename **StudioSpace** → **Room**
+    
+- Never show:
+    
+    - ClientId
+        
+    - ShootTypeId
+        
+    - Any raw IDs
+        
+- Show pricing as:
+    
+    - “€65 / hour”
+        
+    - “€40 / session”
+        
+
+Dropdowns must be populated from seeded repositories.
+
+---
+
+### **Part 5 — Client identity binding**
+
+- Customer identity must map automatically to a Client record
+    
+- Customer must **never** enter ClientId manually
+    
+- ClientId resolution must happen server-side using the authenticated user
+    
+
+---
+
+### **Constraints (DO NOT VIOLATE)**
+
+- ❌ Do not move business rules into UI
+    
+- ❌ Do not add EF Core migrations
+    
+- ❌ Do not persist drafts to DB
+    
+- ❌ Do not expose domain IDs in UI
+    
+- ✅ Use repositories for read-only lists
+    
+- ✅ Use AvailabilityService and PricingService exclusively
+    
+- ✅ Keep async in UI layer only
+    
+- ✅ Seed only when repositories are empty
+    
+
+---
+
+### **Expected result**
+
+- Customer can:
+    
+    - Start booking
+        
+    - Choose a room
+        
+    - See real options
+        
+    - Progress through wizard
+        
+    - Confirm booking successfully
+        
+- UI shows real studio spaces, equipment, assistants
+    
+- Architecture remains clean and layered
+    
+- No empty dropdowns
+    
+- No manual ClientId input
+    
+
+---
+
+### **After completion**
+
+Do **not** add new features.  
+Stop after seeding + UX cleanup and report success.
+
+----
+
+
+**Context**
+
+We already have:
+
+- A working multi-step **Customer Booking Wizard (Steps 1–5)**
+    
+- Persisted `Booking` records created only in Step 5
+    
+- Role-based authorization (`Customer`, `Employee`)
+    
+- Repositories for `Booking`, `BookingAssistant`, `Assistant`, `BookingEquipment`
+    
+- `/Bookings/Index` page visible to customers
+    
+- Assistant availability is already checked, but assistants are currently assigned implicitly/randomly
+    
+
+---
+
+## 🎯 **Goal**
+
+Implement **two extensions** without breaking existing flows:
+
+---
+
+## 1️⃣ Customer Booking Details Page (`/Bookings/Details`)
+
+### Requirement
+
+Under **Customer view**, users must be able to:
+
+- Click a booking from `/Bookings/Index`
+    
+- View a **read-only detailed booking page** showing **exactly what they chose**
+    
+
+### Booking details must include
+
+- Studio space (room name)
+    
+- Start & end date/time
+    
+- Duration
+    
+- Selected equipment (name + quantity)
+    
+- Selected assistants (by name)
+    
+- Pricing breakdown (base, discounts, surcharges, total)
+    
+- Booking reference / ID
+    
+
+### Rules
+
+- Customers can **only view their own bookings**
+    
+- Employees may view any booking (reuse page if possible)
+    
+- Page is **read-only**
+    
+- No pricing recalculation; display stored booking data
+    
+
+### Implementation instructions
+
+- Add Razor Page:
+    
+    `Pages/Bookings/Details.cshtml Pages/Bookings/Details.cshtml.cs`
+    
+- Route:
+    
+    `/Bookings/Details?id={bookingId}`
+    
+- Authorization:
+    
+    `[Authorize(Roles = "Customer,Employee")]`
+    
+- Enforce ownership:
+    
+    - If user is Customer → booking must belong to them
+        
+    - Otherwise return `Forbid()`
+        
+- Update `/Bookings/Index`:
+    
+    - Each row links to Details page
+        
+
+---
+
+## 2️⃣ Step 3 Enhancement: Explicit Assistant Selection (NOT random)
+
+### Problem today
+
+- Step 3 allows selecting **assistant count**
+    
+- Assistants are assigned implicitly later
+    
+- User cannot choose _which_ assistant
+    
+
+### Required behavior
+
+In **Booking Wizard – Step 3**:
+
+- Replace “assistant count only” with:
+    
+    - A **list of available assistants**
+        
+    - Each assistant selectable via checkbox
+        
+- Assistants shown must:
+    
+    - Be available for the selected time
+        
+    - Match shoot type / specialization (if applicable)
+        
+
+### UX rules
+
+- User can:
+    
+    - Select **0..N assistants explicitly**
+        
+- Remove randomness completely
+    
+- Count becomes derived from selected assistants
+    
+
+---
+
+### Data model changes (UI-only)
+
+Modify `BookingDraft`:
+
+`public List<int> SelectedAssistantIds { get; set; } = new();`
+
+❌ Do NOT store assistant IDs in session outside `BookingDraft`
+
+---
+
+### Step 3 PageModel changes
+
+- On GET:
+    
+    - Load available assistants via:
+        
+        `AvailabilityService + AssistantRepository`
+        
+    - Expose assistants list with:
+        
+        - Id
+            
+        - Name
+            
+        - Specialization
+            
+- On POST:
+    
+    - Bind selected assistant IDs
+        
+    - Save to `BookingDraft.SelectedAssistantIds`
+        
+    - Remove / ignore assistant count
+        
+
+---
+
+### Pricing integration
+
+- Update Step 4 & Step 5:
+    
+    - Build `BookingAssistant` list from `SelectedAssistantIds`
+        
+    - Each assistant contributes full booking hours
+        
+    - PricingService remains unchanged
+        
+
+---
+
+### Booking creation (Step 5)
+
+- When calling `BookingService.CreateBooking(...)`:
+    
+    - Pass **exact assistant IDs** selected
+        
+    - Persist correct assistant assignments
+        
+
+---
+
+## 🚫 Explicit Non-Goals
+
+- Do NOT:
+    
+    - Change existing pricing rules
+        
+    - Change AvailabilityService logic
+        
+    - Add editing/canceling bookings
+        
+    - Introduce new persistence models
+        
+    - Randomly assign assistants
+        
+
+---
+
+## ✅ Acceptance Criteria
+
+- Customer can:
+    
+    - Click a booking in `/Bookings/Index`
+        
+    - See a **full breakdown of what they booked**
+        
+- Step 3:
+    
+    - Shows **selectable assistants**
+        
+    - Selection is deterministic
+        
+- Step 4 / 5:
+    
+    - Pricing reflects selected assistants
+        
+- Booking:
+    
+    - Stores exact assistant assignments
+        
+- Build succeeds
+    
+- Existing flows remain intact
+
+
+
+-----------------
