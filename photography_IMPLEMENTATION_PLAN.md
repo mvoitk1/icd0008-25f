@@ -1,58 +1,275 @@
-# Photography Studio Booking – Implementation Plan
+# Photography Booking App – Implementation Plan (ASP.NET Core Razor Pages)
 
-## Purpose
-This document defines the full implementation plan and constraints for a C# exam project.
-Every code generation task MUST follow this document.
+## 1) Global coding constraints
 
-## Global Constraints
-- Plain C# only
-- No ASP.NET, no EF Core, no external frameworks
-- No async/await
-- No dependency injection frameworks
-- No reflection
-- Use in-memory collections (List<T>)
-- Use decimal for money
-- Use DateTime for time
-- Explicit, readable code preferred over abstraction
-- No invented requirements
-- Business logic lives in services, not entities
-- Entities contain properties only
+### 1.1 Architectural constraints
+- Target platform: ASP.NET Core Razor Pages with Identity and EF Core.
+- Use a layered, testable structure:
+  - UI layer: Razor Pages and PageModels (request handling and view orchestration).
+  - Application layer: domain services (business rules and orchestration).
+  - Persistence layer: EF Core DbContext and repositories (or DbContext directly when appropriate).
+  - Domain layer: entity models and value types (domain state and invariants).
+- Keep business rules out of Razor Pages and out of EF migrations; business logic belongs in application/domain services.
+- Prefer explicit, readable implementations over clever abstractions.
+- Avoid adding requirements not stated in the task statement; document any assumptions in this plan before implementing.
 
-## Domain Entities
+### 1.2 Coding constraints and conventions
+- Language: C# (modern .NET version as configured by the solution).
+- Dependency injection: use the built-in ASP.NET Core DI container only.
+- Asynchrony: use async EF Core and Identity APIs where it is the default for correctness and scalability; keep async flows consistent end-to-end.
+- Validation strategy:
+  - UI-level validation: DataAnnotations for basic field validation and UX feedback.
+  - Domain/service-level validation: enforce business rules and invariants; never rely solely on UI validation.
+- Error handling:
+  - Use model state errors for expected validation failures.
+  - Use typed exceptions only for unexpected situations; log and return safe error pages/messages.
+- Security:
+  - Require authentication for all data-changing operations.
+  - Use authorization policies/roles where business rules require separation of concerns.
+  - Never trust client input; treat IDs and posted values as untrusted.
+- Data access:
+  - Use EF Core tracking intentionally; prefer no-tracking for read-only queries.
+  - Use transactions for multi-entity workflows that must be atomic.
+  - Use concurrency tokens (for example row version) for entities that may be edited concurrently.
+- Auditing:
+  - Track CreatedAt, UpdatedAt, CreatedByUserId, UpdatedByUserId for user-owned or business-critical records.
+  - Prefer server-side timestamps and user IDs from the authenticated principal.
+- Naming and organization:
+  - Group features by domain area (for example Bookings, Photos, Clients) while aligning with Razor Pages folder conventions.
+  - Keep DTO/view models separate from EF entities when UI requirements diverge.
+
+### 1.3 Non-functional constraints
+- Performance:
+  - Avoid N+1 queries; prefer include/projection for list views.
+  - Paginate list pages and avoid loading large blobs eagerly.
+- Maintainability:
+  - Document each business rule where implemented and reference the relevant section in this plan.
+  - Use small, composable services with clear boundaries.
+
+---
+
+## 2) Domain entities
+
+The following entities are expressed in business terms. Names may be adjusted to match existing solution conventions, but intent should remain.
+
+### 2.1 Identity-related entities
+- ApplicationUser (Identity user)
+  - Purpose: authentication and linking ownership/auditing.
+  - Key relationships: can own or manage domain data depending on authorization model.
+
+### 2.2 Core booking and customer entities
 - Client
+  - Purpose: represents a customer (may be linked to a user account or managed separately).
+  - Typical fields: name, contact info, notes, tier/status, lifetime spend, flags (for example isActive).
 - Booking
-- StudioSpace
+  - Purpose: reservation for a photoshoot session.
+  - Typical fields: start/end time, status, pricing summary, client reference, notes.
+  - Relationships: belongs to a Client; may include optional add-ons such as equipment, assistants, locations.
+- ShootType (or SessionType)
+  - Purpose: categorizes bookings and drives pricing/duration rules.
+  - Typical fields: name, base rate, default duration, constraints.
+
+### 2.3 Resource entities
+- StudioSpace (or Location/Room)
+  - Purpose: where a booking occurs; impacts availability and pricing modifiers.
+  - Typical fields: name, capacity, attributes (for example daylight), hourly rate.
 - Equipment
+  - Purpose: rentable items that can be attached to a booking.
+  - Typical fields: name, hourly/day rate, requiresTraining flag, usage counters, maintenance thresholds.
 - Assistant
-- ShootType
-- BookingAssistant
+  - Purpose: staff resource that can be assigned to bookings.
+  - Typical fields: name, hourly cost, skills, availability.
+
+### 2.4 Join/association entities (many-to-many)
+Use explicit join entities to support additional metadata.
 - BookingEquipment
+  - Purpose: associates equipment with a booking and captures quantities, rates, or notes.
+- BookingAssistant
+  - Purpose: associates assistants with a booking and captures hours, role, or rate overrides.
 
-## Business Rules
-- Full day = 8 hours → 10% discount
-- Gold clients → 15% discount
-- Premium hours: 08:00–10:00 in daylight studio → +€20/hour
-- Studio assistants cost €25/hour
-- Equipment can be rented per booking
-- Equipment usage count increases after each booking
-- Equipment requiring training cannot be rented to first-time clients without €30 orientation
-- Equipment exceeding usage threshold must be flagged for restoration
-- Client tiers:
-    - Bronze < €500
-    - Silver €500–2000
-    - Gold > €2000
+### 2.5 Supporting entities (optional, as tasks require)
+- Payment (or Invoice)
+  - Purpose: capture payment attempts/receipts and accounting status.
+- MaintenanceRecord
+  - Purpose: track equipment maintenance and restoration events.
+- AvailabilityBlock
+  - Purpose: model closures/blackout times for studio spaces, equipment, or assistants.
 
-## Services To Implement
-1. AvailabilityService
-2. AssistantMatchingService
-3. EquipmentService
-4. PricingService
-5. BookingService
+---
 
-## Implementation Order
-1. Domain models
-2. Enums & constants
-3. Repositories
-4. Services
-5. Booking orchestration
-6. Demo usage
+## 3) Business rules
+
+These rules define system behavior. If a future task introduces additional rules, append them here first, then implement.
+
+### 3.1 Booking lifecycle rules
+- Booking statuses should be explicit and finite (for example Draft, Confirmed, Cancelled, Completed).
+- Only certain transitions are allowed; invalid transitions must be rejected with user-friendly errors.
+- Cancellation policy (fees, cutoff times) must be implemented only when explicitly specified.
+
+### 3.2 Availability and scheduling rules
+- A booking must not overlap in time with another booking for the same StudioSpace.
+- If equipment and assistants are assigned, they must also be available for the booking time window.
+- If tasks require time granularity rules (for example 15-minute steps), enforce them consistently in validation and UI.
+
+### 3.3 Pricing rules (general pattern)
+- Pricing must be deterministic from:
+  - Booking time window (duration, time-of-day modifiers)
+  - StudioSpace rate and attributes
+  - ShootType base pricing
+  - Add-ons (equipment, assistants)
+  - Client tier discounts or surcharges
+- Monetary calculations:
+  - Use decimal.
+  - Store money values in a consistent currency; avoid floating calculations.
+  - Persist both a calculated total and a breakdown (either normalized tables or a serialized structure) if auditability is required by tasks.
+
+### 3.4 Client tier and eligibility rules
+- If client tiers exist, define:
+  - How tiers are computed (for example lifetime spend thresholds).
+  - When tier changes take effect.
+  - Whether tier is derived (computed) or stored (materialized) and how it is kept consistent.
+
+### 3.5 Equipment rules
+- If equipment can require training:
+  - Define eligibility checks and any orientation fees/rules as tasks require.
+- If equipment has usage/maintenance thresholds:
+  - Increment usage counters on completion of a booking (or other explicit milestone).
+  - Flag or block equipment above thresholds depending on the required behavior.
+
+### 3.6 Authorization and ownership rules
+- At minimum:
+  - Only authenticated users can create/update/delete bookings and related resources.
+  - Administrative actions (for example managing equipment catalog) should require an admin role/policy if required by tasks.
+- Define whether clients can self-manage their bookings or if this is staff-only; implement only if requested.
+
+### 3.7 Data integrity rules
+- Deletion strategy:
+  - Prefer soft delete for business entities that must remain auditable.
+  - Restrict hard deletes for entities referenced by bookings unless explicitly required.
+- Consistency:
+  - Enforce foreign keys and required relationships at the database level where possible.
+  - Use service-level guards for complex invariants.
+
+---
+
+## 4) Services to implement
+
+Services are grouped by responsibility. Implement the ones required by tasks; keep interfaces stable and cohesive.
+
+### 4.1 AvailabilityService
+Responsibilities:
+- Determine if a StudioSpace is available for a requested time window.
+- Validate availability of equipment and assistants for a booking.
+- Return conflict details suitable for UI display (what conflicts, when, and why).
+
+Key operations:
+- CheckStudioAvailability
+- CheckResourcesAvailability (equipment/assistants)
+- SuggestAlternativeSlots (optional; only if requested)
+
+### 4.2 PricingService
+Responsibilities:
+- Calculate booking price deterministically from inputs and business rules.
+- Provide a breakdown for transparency and auditing.
+- Recalculate price when booking details change (time, resources, client tier).
+
+Key operations:
+- CalculateQuote (pre-confirmation)
+- FinalizePrice (upon confirmation, if different rules apply)
+- ValidatePriceInputs (guard against inconsistent posted values)
+
+### 4.3 BookingService
+Responsibilities:
+- Orchestrate booking creation and updates:
+  - Validate inputs
+  - Check availability
+  - Compute pricing
+  - Persist changes atomically
+- Enforce booking lifecycle transitions.
+
+Key operations:
+- CreateBooking
+- UpdateBooking
+- ConfirmBooking
+- CancelBooking
+- CompleteBooking
+
+### 4.4 EquipmentService
+Responsibilities:
+- Manage equipment catalog (CRUD) if required.
+- Validate equipment constraints (training, maintenance).
+- Track usage and maintenance flags.
+
+Key operations:
+- AddOrUpdateEquipment
+- ValidateEquipmentForBooking
+- IncrementUsageOnCompletion
+- GetMaintenanceCandidates
+
+### 4.5 AssistantService (or StaffMatchingService)
+Responsibilities:
+- Manage assistants and their skills (if needed).
+- Match assistants to booking requirements.
+- Validate assistant availability.
+
+Key operations:
+- FindAvailableAssistants
+- ValidateAssistantAssignment
+
+### 4.6 ClientService
+Responsibilities:
+- Manage client records.
+- Compute and/or update client tier based on spend.
+- Provide client lookup and history summaries for booking workflows.
+
+Key operations:
+- CreateOrUpdateClient
+- RecalculateTier
+- GetClientBookingHistory
+
+### 4.7 ReportingService (optional)
+Responsibilities:
+- Produce operational reports (utilization, revenue, maintenance), only if requested.
+
+---
+
+## 5) Implementation order
+
+Use this sequence for future tasks to reduce rework and keep migrations stable.
+
+1. Confirm requirements and update this plan
+   - Write down newly introduced rules, statuses, and pricing modifiers before coding.
+   - Decide which entities are required versus optional.
+
+2. Define domain model and persistence shape
+   - Add/adjust entities and relationships in the EF Core model.
+   - Decide on soft delete and auditing fields.
+   - Add concurrency tokens where needed.
+
+3. Add migrations and update database
+   - Create a migration for the entity changes.
+   - Validate that Identity schema remains intact and app starts cleanly.
+
+4. Implement services in the application layer
+   - Start with AvailabilityService and PricingService (pure logic first).
+   - Implement BookingService orchestration and transaction boundaries.
+   - Implement EquipmentService, AssistantService, ClientService as needed.
+
+5. Build Razor Pages features incrementally
+   - List pages: bookings, clients, equipment (with pagination).
+   - Create/edit flows with validation and authorization.
+   - Details pages with price breakdown and resource assignments.
+
+6. Add authorization policies and secure defaults
+   - Require authentication for write operations.
+   - Add role/policy checks for catalog administration if required.
+
+7. Add test coverage and verification
+   - Validate business rule edge cases (overlaps, boundary times, tier thresholds).
+   - Validate pricing determinism and rounding.
+   - Validate concurrency scenarios for booking edits.
+
+8. UX hardening and operational readiness
+   - Provide actionable error messages and conflict displays.
+   - Add basic logging around booking workflows.
+   - Validate performance of list pages and common queries.
