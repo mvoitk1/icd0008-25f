@@ -2,6 +2,11 @@
 Microsoft Visual Studio Solution File, Format Version 12.00
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WebApplication2", "WebApplication2\WebApplication2.csproj", "{0E9EE6EC-BA54-4DBC-9212-F6349B28A40F}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "SolutionFolder1", "SolutionFolder1", "{76AE6714-9A71-4600-AA5D-7E60D2167BD6}"
+	ProjectSection(SolutionItems) = preProject
+		photography_IMPLEMENTATION_PLAN.md = photography_IMPLEMENTATION_PLAN.md
+	EndProjectSection
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
