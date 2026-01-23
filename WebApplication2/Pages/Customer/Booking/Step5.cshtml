@@ -1,0 +1,188 @@
+@page
+@model WebApplication2.Pages.Customer.Booking.Step5Model
+
+@{
+    ViewData["Title"] = "Booking - Step 5 (Review & Confirm)";
+}
+
+<h1>Booking - Step 5: Review & Confirm</h1>
+
+@if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+{
+    <div class="alert alert-danger" role="alert">
+        @Model.ErrorMessage
+    </div>
+}
+
+@if (Model.IsConfirmed)
+{
+    <div class="alert alert-success" role="alert">
+        <div class="fw-semibold">Booking created successfully</div>
+        <div class="mt-2">
+            <div><span class="text-muted">Reference:</span> <span class="fw-semibold">#@Model.CreatedBookingId</span></div>
+            @if (Model.FinalTotal.HasValue)
+            {
+                <div><span class="text-muted">Final total:</span> <span class="fw-semibold">€@Model.FinalTotal.Value.ToString("0.00")</span></div>
+            }
+        </div>
+    </div>
+
+    <div class="d-flex gap-2">
+        <a class="btn btn-primary" asp-page="/Bookings/Index">My bookings</a>
+        <a class="btn btn-secondary" asp-page="/Index">Home</a>
+    </div>
+}
+else if (Model.Draft is null || Model.Pricing is null)
+{
+    <div class="alert alert-warning" role="alert">
+        Unable to load your booking draft for confirmation. Please restart the booking wizard.
+    </div>
+
+    <a class="btn btn-secondary" asp-page="/Customer/Booking/Step1">Back to Step 1</a>
+}
+else
+{
+    <p class="text-muted">
+        Please review the details below. When you click “Confirm booking”, we will re-check availability, re-calculate pricing, and create the booking.
+    </p>
+
+    <div class="row g-3">
+        <div class="col-12 col-lg-6">
+            <div class="card">
+                <div class="card-header">
+                    <div class="fw-semibold">Session</div>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>Room</div>
+                        <div class="fw-semibold">@Model.RoomLabel</div>
+                    </div>
+                    <div class="d-flex justify-content-between mt-2">
+                        <div>Start</div>
+                        <div class="fw-semibold">@Model.Draft.StartDateTime!.Value.ToString("yyyy-MM-dd HH:mm")</div>
+                    </div>
+                    <div class="d-flex justify-content-between mt-2">
+                        <div>End</div>
+                        <div class="fw-semibold">@Model.Draft.EndDateTime!.Value.ToString("yyyy-MM-dd HH:mm")</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mt-3">
+                <div class="card-header">
+                    <div class="fw-semibold">Assistants</div>
+                </div>
+                <div class="card-body">
+                    @if (Model.RequestedAssistantCount <= 0)
+                    {
+                        <div class="text-muted">No assistants requested.</div>
+                    }
+                    else
+                    {
+                        <div>Requested assistants: <span class="fw-semibold">@Model.RequestedAssistantCount</span></div>
+                        <div class="text-muted small mt-2">
+                            Note: assistants are requested by count in the wizard; specific assignments may be handled separately.
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="card mt-3">
+                <div class="card-header">
+                    <div class="fw-semibold">Equipment</div>
+                </div>
+                <div class="card-body">
+                    @if (Model.SelectedEquipmentSummary.Count == 0)
+                    {
+                        <div class="text-muted">No equipment selected.</div>
+                    }
+                    else
+                    {
+                        <ul class="list-group list-group-flush">
+                            @foreach (var item in Model.SelectedEquipmentSummary)
+                            {
+                                <li class="list-group-item">@item</li>
+                            }
+                        </ul>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-lg-6">
+            <div class="card">
+                <div class="card-header">
+                    <div class="fw-semibold">Final price (recalculated)</div>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>Base</div>
+                        <div class="fw-semibold">€@Model.Pricing.BasePrice.ToString("0.00")</div>
+                    </div>
+
+                    <hr />
+
+                    <div class="d-flex justify-content-between">
+                        <div>Discounts</div>
+                        <div class="fw-semibold text-success">
+                            €@((-Model.Pricing.DiscountsApplied.Sum(x => x.Amount)).ToString("0.00"))
+                        </div>
+                    </div>
+
+                    @if (Model.Pricing.DiscountsApplied.Count > 0)
+                    {
+                        <ul class="list-group list-group-flush mt-2">
+                            @foreach (var d in Model.Pricing.DiscountsApplied)
+                            {
+                                <li class="list-group-item d-flex justify-content-between">
+                                    <div>@d.Name</div>
+                                    <div class="text-success fw-semibold">€@d.Amount.ToString("0.00")</div>
+                                </li>
+                            }
+                        </ul>
+                    }
+
+                    <hr />
+
+                    <div class="d-flex justify-content-between">
+                        <div>Surcharges</div>
+                        <div class="fw-semibold">
+                            €@((Model.Pricing.SurchargesApplied.Sum(x => x.Amount)).ToString("0.00"))
+                        </div>
+                    </div>
+
+                    @if (Model.Pricing.SurchargesApplied.Count > 0)
+                    {
+                        <ul class="list-group list-group-flush mt-2">
+                            @foreach (var s in Model.Pricing.SurchargesApplied)
+                            {
+                                <li class="list-group-item d-flex justify-content-between">
+                                    <div>@s.Name</div>
+                                    <div class="fw-semibold">€@s.Amount.ToString("0.00")</div>
+                                </li>
+                            }
+                        </ul>
+                    }
+
+                    <hr />
+
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="fs-5">Total</div>
+                        <div class="fs-4 fw-bold">€@Model.Pricing.FinalPrice.ToString("0.00")</div>
+                    </div>
+                </div>
+            </div>
+
+            <form method="post" class="mt-3">
+                <div class="d-flex gap-2">
+                    <a class="btn btn-secondary" asp-page="/Customer/Booking/Step4">Back</a>
+                    <button type="submit" asp-page-handler="Confirm" class="btn btn-success">Confirm booking</button>
+                </div>
+            </form>
+
+            <div class="text-muted small mt-2">
+                Booking will only be created after you click “Confirm booking”.
+            </div>
+        </div>
+    </div>
+}

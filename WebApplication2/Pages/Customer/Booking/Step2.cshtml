@@ -1,0 +1,25 @@
+@page
+@model WebApplication2.Pages.Customer.Booking.Step2Model
+
+@{
+    ViewData["Title"] = "Booking - Step 2 (Availability)";
+}
+
+<h1>Booking - Step 2: Availability Confirmation</h1>
+
+@if (Model.IsAvailable)
+{
+    <div class="alert alert-success" role="alert">
+        <strong>Available.</strong> Your selected studio space is available for the chosen time.
+    </div>
+
+    <a class="btn btn-primary" asp-page="/Customer/Booking/Step3">Next</a>
+}
+else
+{
+    <div class="alert alert-danger" role="alert">
+        <strong>Not available.</strong> Your selected studio space is not available for the chosen time.
+    </div>
+
+    <a class="btn btn-secondary" asp-page="/Customer/Booking/Step1">Back</a>
+}

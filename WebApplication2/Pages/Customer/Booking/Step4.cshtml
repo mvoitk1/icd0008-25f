@@ -1,0 +1,202 @@
+@page
+@model WebApplication2.Pages.Customer.Booking.Step4Model
+
+@{
+    ViewData["Title"] = "Booking - Step 4 (Live Pricing Preview)";
+}
+
+<h1>Booking - Step 4: Live Pricing Preview</h1>
+
+<p class="text-muted">
+    Estimate only. Final price may change if availability, assignments, or rates change later.
+    This step does not persist anything or lock availability.
+</p>
+
+@if (Model.Pricing is null)
+{
+    <div class="alert alert-warning" role="alert">
+        Unable to calculate pricing estimate right now.
+    </div>
+
+    <div class="d-flex gap-2">
+        <a class="btn btn-secondary" asp-page="/Customer/Booking/Step3">Back to Step 3</a>
+    </div>
+}
+else
+{
+    <div class="alert alert-info" role="alert">
+        <div class="fw-semibold">Estimated total</div>
+        <div class="fs-4">€@Model.Pricing.FinalPrice.ToString("0.00")</div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-12 col-lg-6">
+            <div class="card">
+                <div class="card-header">
+                    <div class="fw-semibold">Base</div>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>Room base price</div>
+                        <div class="fw-semibold">€@Model.Pricing.BasePrice.ToString("0.00")</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mt-3">
+                <div class="card-header">
+                    <div class="fw-semibold">Discounts</div>
+                </div>
+                <div class="card-body">
+                    @if (Model.Pricing.DiscountsApplied.Count == 0)
+                    {
+                        <div class="text-muted">No discounts applied.</div>
+                    }
+                    else
+                    {
+                        <ul class="list-group list-group-flush">
+                            @foreach (var d in Model.Pricing.DiscountsApplied)
+                            {
+                                <li class="list-group-item d-flex justify-content-between">
+                                    <div>@d.Name</div>
+                                    <div class="text-success fw-semibold">€@d.Amount.ToString("0.00")</div>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </div>
+            </div>
+
+            <div class="card mt-3">
+                <div class="card-header">
+                    <div class="fw-semibold">Surcharges</div>
+                </div>
+                <div class="card-body">
+                    @{
+                        var surchargesExcludingEquipmentAndAssistantsAndOrientation = Model.Pricing.SurchargesApplied
+                            .Where(x =>
+                                !string.Equals(x.Name, "EquipmentRentalCost", StringComparison.OrdinalIgnoreCase) &&
+                                !string.Equals(x.Name, "AssistantCost", StringComparison.OrdinalIgnoreCase) &&
+                                !string.Equals(x.Name, "OrientationSessionFee", StringComparison.OrdinalIgnoreCase))
+                            .ToList();
+
+                        if (surchargesExcludingEquipmentAndAssistantsAndOrientation.Count == 0)
+                        {
+                            <div class="text-muted">No additional surcharges.</div>
+                        }
+                        else
+                        {
+                            <ul class="list-group list-group-flush">
+                                @foreach (var s in surchargesExcludingEquipmentAndAssistantsAndOrientation)
+                                {
+                                    <li class="list-group-item d-flex justify-content-between">
+                                        <div>@s.Name</div>
+                                        <div class="fw-semibold">€@s.Amount.ToString("0.00")</div>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-lg-6">
+            <div class="card">
+                <div class="card-header">
+                    <div class="fw-semibold">Equipment</div>
+                </div>
+                <div class="card-body">
+                    @if (Model.EquipmentLineItems.Count == 0)
+                    {
+                        <div class="text-muted">No equipment selected.</div>
+                    }
+                    else
+                    {
+                        <ul class="list-group list-group-flush">
+                            @foreach (var li in Model.EquipmentLineItems)
+                            {
+                                <li class="list-group-item d-flex justify-content-between">
+                                    <div>@li.Label</div>
+                                    @if (li.Amount.HasValue)
+                                    {
+                                        <div class="fw-semibold">€@li.Amount.Value.ToString("0.00")</div>
+                                    }
+                                </li>
+                            }
+                        </ul>
+                    }
+                </div>
+            </div>
+
+            <div class="card mt-3">
+                <div class="card-header">
+                    <div class="fw-semibold">Assistants</div>
+                </div>
+                <div class="card-body">
+                    @if (Model.AssistantLineItems.Count == 0)
+                    {
+                        <div class="text-muted">No assistants requested.</div>
+                    }
+                    else
+                    {
+                        <ul class="list-group list-group-flush">
+                            @foreach (var li in Model.AssistantLineItems)
+                            {
+                                <li class="list-group-item d-flex justify-content-between">
+                                    <div>@li.Label</div>
+                                    @if (li.Amount.HasValue)
+                                    {
+                                        <div class="fw-semibold">€@li.Amount.Value.ToString("0.00")</div>
+                                    }
+                                </li>
+                            }
+                        </ul>
+                    }
+                </div>
+            </div>
+
+            @{
+                var orientationFee = Model.Pricing.SurchargesApplied.FirstOrDefault(x =>
+                    string.Equals(x.Name, "OrientationSessionFee", StringComparison.OrdinalIgnoreCase));
+            }
+
+            @if (orientationFee is not null && orientationFee.Amount != 0m)
+            {
+                <div class="card mt-3">
+                    <div class="card-header">
+                        <div class="fw-semibold">Orientation fees</div>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div>@orientationFee.Name</div>
+                            <div class="fw-semibold">€@orientationFee.Amount.ToString("0.00")</div>
+                        </div>
+                        <div class="text-muted small mt-2">
+                            Orientation is required for some equipment that needs training.
+                        </div>
+                    </div>
+                </div>
+            }
+
+            <div class="card mt-3">
+                <div class="card-header">
+                    <div class="fw-semibold">Final total</div>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="fs-5">Total</div>
+                        <div class="fs-4 fw-bold">€@Model.Pricing.FinalPrice.ToString("0.00")</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <form method="post" class="mt-4">
+        <div class="d-flex gap-2">
+            <a class="btn btn-secondary" asp-page="/Customer/Booking/Step3">Back to Step 3</a>
+            <button type="submit" asp-page-handler="Confirm" class="btn btn-primary">Confirm & Continue to Step 5</button>
+        </div>
+    </form>
+}
