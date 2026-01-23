@@ -1,22 +1,30 @@
 # Photography Booking App – Implementation Plan (ASP.NET Core Razor Pages)
 
+## Purpose
+
+This document describes the implementation approach for a photography booking application that includes both backend domain logic and a working web UI built with ASP.NET Core Razor Pages. The UI is intentionally minimal and exists to demonstrate the architecture: Razor Pages PageModels interact with domain/application services to create and view bookings, surface validation feedback, and display availability/pricing outcomes without embedding business rules in the UI layer.
+
 ## 1) Global coding constraints
 
 ### 1.1 Architectural constraints
 - Target platform: ASP.NET Core Razor Pages with Identity and EF Core.
-- Use a layered, testable structure:
-  - UI layer: Razor Pages and PageModels (request handling and view orchestration).
+- Use a layered, testable structure with clean separation of concerns:
+  - UI layer: Razor Pages and PageModels (request handling, view orchestration, validation feedback).
   - Application layer: domain services (business rules and orchestration).
   - Persistence layer: EF Core DbContext and repositories (or DbContext directly when appropriate).
   - Domain layer: entity models and value types (domain state and invariants).
-- Keep business rules out of Razor Pages and out of EF migrations; business logic belongs in application/domain services.
+- Separation rules:
+  - UI must not contain business logic (no pricing/availability/booking lifecycle rules in PageModels or views).
+  - Business rules belong in domain/application services; data access belongs in repositories/DbContext.
 - Prefer explicit, readable implementations over clever abstractions.
 - Avoid adding requirements not stated in the task statement; document any assumptions in this plan before implementing.
 
 ### 1.2 Coding constraints and conventions
 - Language: C# (modern .NET version as configured by the solution).
 - Dependency injection: use the built-in ASP.NET Core DI container only.
-- Asynchrony: use async EF Core and Identity APIs where it is the default for correctness and scalability; keep async flows consistent end-to-end.
+- Asynchrony:
+  - All UI-triggered data operations (PageModel handlers) must be async/await (including EF Core and Identity calls).
+  - Domain services may remain synchronous for scope; synchronous domain service calls are allowed from async UI methods.
 - Validation strategy:
   - UI-level validation: DataAnnotations for basic field validation and UX feedback.
   - Domain/service-level validation: enforce business rules and invariants; never rely solely on UI validation.
@@ -152,6 +160,49 @@ These rules define system behavior. If a future task introduces additional rules
 
 ---
 
+## UI Layer Responsibilities (Razor Pages used; PageModels call domain services only; no pricing/availability/booking logic in UI; UI handles interaction + validation feedback)
+
+- Razor Pages are the presentation layer for this application.
+- PageModels:
+  - Accept and bind user input to UI models/view models.
+  - Perform request orchestration only (no pricing/availability/booking lifecycle rules).
+  - Call domain/application services to execute business operations.
+  - Map service outcomes to UI feedback (ModelState errors, success messages, confirmation flows).
+- Views:
+  - Render data and validation messages.
+  - Use semantic HTML and existing styling conventions; no embedded business rules.
+- Input validation in UI is for user feedback only; it does not replace domain/service enforcement.
+
+## Validation Strategy (Data Annotations for simple UI model validation; FluentValidation or equivalent for cross-field/complex rules; domain services still enforce core business rules)
+
+- Use DataAnnotations on UI-bound models for simple field-level constraints (required, range, string length, formats).
+- Use FluentValidation (or an equivalent approach) for cross-field and complex rules where DataAnnotations are insufficient.
+- Regardless of UI validation, domain services remain the source of truth and must enforce core business rules (availability, lifecycle transitions, pricing determinism, authorization checks as applicable).
+
+## Async Strategy (all UI ops async/await; sync domain services invoked from async UI methods; no async logic required inside repositories for scope)
+
+- Razor Pages handlers (OnGet/OnPost/etc.) should be async and use async/await for all data operations.
+- Synchronous domain services may be invoked from async PageModel handlers; avoid blocking calls that wrap async APIs.
+- For the current scope, repositories are not required to expose async methods beyond what EF Core already provides; keep the async boundary primarily in UI/data access.
+
+## Minimal UI Scope (at least one complete UI flow: Create Booking; optional listing view; UI exists to demonstrate architecture not full completeness)
+
+- Minimum deliverable UI: one complete end-to-end flow to Create Booking via Razor Pages (input, validation feedback, persistence, and confirmation).
+- Optional: a simple listing and/or details view for created bookings to demonstrate read paths and formatting.
+- The UI scope is intentionally minimal; completeness of all CRUD screens is not required unless explicitly requested.
+
+## UX Considerations (Minimal Implementation) (responsive layout using existing CSS framework; inline validation messages; confirmation dialogs; toast-style feedback via UI messages; basic dark/light mode toggle; keyboard-accessible forms; accessibility via semantic HTML; acknowledge non-applicable UX requirements may not be implemented)
+
+- Responsive layout using the existing CSS framework/assets already present in the solution.
+- Inline validation messages using standard Razor Pages validation helpers.
+- Confirmation dialogs where destructive or final actions exist (for example cancel/confirm).
+- Toast-style feedback via UI messages (TempData or equivalent lightweight approach).
+- Basic dark/light mode toggle if feasible within scope and existing styling; otherwise document as non-applicable for the minimal exam scope.
+- Keyboard-accessible forms and sensible tab order.
+- Accessibility baseline: semantic HTML, labels for inputs, and clear error messaging. If any UX requirement is not applicable or not implemented due to scope, explicitly acknowledge it in the final submission notes.
+
+---
+
 ## 4) Services to implement
 
 Services are grouped by responsibility. Implement the ones required by tasks; keep interfaces stable and cohesive.
@@ -259,6 +310,7 @@ Use this sequence for future tasks to reduce rework and keep migrations stable.
    - List pages: bookings, clients, equipment (with pagination).
    - Create/edit flows with validation and authorization.
    - Details pages with price breakdown and resource assignments.
+   - UI Razor Pages (ensure at least one complete Create Booking flow exists to demonstrate end-to-end architecture).
 
 6. Add authorization policies and secure defaults
    - Require authentication for write operations.
@@ -268,8 +320,10 @@ Use this sequence for future tasks to reduce rework and keep migrations stable.
    - Validate business rule edge cases (overlaps, boundary times, tier thresholds).
    - Validate pricing determinism and rounding.
    - Validate concurrency scenarios for booking edits.
+   - Validation (confirm UI model validation and service-level enforcement behave consistently).
 
 8. UX hardening and operational readiness
    - Provide actionable error messages and conflict displays.
    - Add basic logging around booking workflows.
    - Validate performance of list pages and common queries.
+   - UX feedback elements (inline validation messages, confirmation flows, and lightweight success/error notifications).
