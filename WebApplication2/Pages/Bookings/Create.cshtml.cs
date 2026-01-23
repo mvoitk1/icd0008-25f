@@ -13,7 +13,7 @@ using WebApplication2.Domain.Repositories;
 
 namespace WebApplication2.Pages.Bookings;
 
-[Authorize]
+[Authorize(Roles = "Employee")]
 public class CreateModel : PageModel
 {
     private readonly BookingService _bookingService;

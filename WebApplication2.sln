@@ -5,6 +5,7 @@ EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "SolutionFolder1", "SolutionFolder1", "{76AE6714-9A71-4600-AA5D-7E60D2167BD6}"
 	ProjectSection(SolutionItems) = preProject
 		photography_IMPLEMENTATION_PLAN.md = photography_IMPLEMENTATION_PLAN.md
+		photography_EXTENDED_IMPLEMENTATION_PLAN.md = photography_EXTENDED_IMPLEMENTATION_PLAN.md
 	EndProjectSection
 EndProject
 Global

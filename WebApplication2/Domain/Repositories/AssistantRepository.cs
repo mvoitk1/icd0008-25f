@@ -7,6 +7,11 @@ public class AssistantRepository
 {
     private readonly List<Assistant> _assistants = new();
 
+    public int Count()
+    {
+        return _assistants.Count;
+    }
+
     public void Add(Assistant entity)
     {
         _assistants.Add(entity);

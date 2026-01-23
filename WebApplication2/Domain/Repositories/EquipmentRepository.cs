@@ -7,6 +7,11 @@ public class EquipmentRepository
 {
     private readonly List<Equipment> _equipment = new();
 
+    public int Count()
+    {
+        return _equipment.Count;
+    }
+
     public void Add(Equipment entity)
     {
         _equipment.Add(entity);

@@ -7,6 +7,11 @@ public class ShootTypeRepository
 {
     private readonly List<ShootType> _shootTypes = new();
 
+    public int Count()
+    {
+        return _shootTypes.Count;
+    }
+
     public void Add(ShootType entity)
     {
         _shootTypes.Add(entity);

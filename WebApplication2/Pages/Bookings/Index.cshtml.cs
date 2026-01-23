@@ -10,7 +10,7 @@ using WebApplication2.Domain.Repositories;
 
 namespace WebApplication2.Pages.Bookings;
 
-[Authorize]
+[Authorize(Roles = "Customer,Employee")]
 public class IndexModel : PageModel
 {
     private readonly BookingRepository _bookingRepository;

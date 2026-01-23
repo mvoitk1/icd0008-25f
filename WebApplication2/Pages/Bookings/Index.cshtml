@@ -7,7 +7,10 @@
 
 <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
     <h1 class="h3 m-0">Bookings</h1>
-    <a class="btn btn-primary" href="/Bookings/Create">Create booking</a>
+    @if (User.IsInRole("Employee"))
+    {
+        <a class="btn btn-primary" href="/Bookings/Create">Create booking</a>
+    }
 </div>
 
 @if (TempData["Success"] is string successMessage && !string.IsNullOrWhiteSpace(successMessage))
@@ -39,11 +42,11 @@
                 <caption class="visually-hidden">List of bookings</caption>
                 <thead>
                 <tr>
-                    <th scope="col">Booking Id</th>
+                    <th scope="col">Booking</th>
                     <th scope="col">Start time</th>
                     <th scope="col">End time</th>
-                    <th scope="col">ClientId</th>
-                    <th scope="col">StudioSpaceId</th>
+                    <th scope="col">Client</th>
+                    <th scope="col">Room</th>
                     <th scope="col" class="text-end">Final price</th>
                 </tr>
                 </thead>
@@ -59,12 +62,12 @@
                     foreach (var booking in Model.Bookings)
                     {
                         <tr>
-                            <td>@booking.Id</td>
+                            <td>#@booking.Id</td>
                             <td>@booking.StartTime.ToString("yyyy-MM-dd HH:mm")</td>
                             <td>@booking.EndTime.ToString("yyyy-MM-dd HH:mm")</td>
-                            <td>@booking.ClientId</td>
-                            <td>@booking.StudioSpaceId</td>
-                            <td class="text-end">@booking.TotalPrice.ToString("0.00")</td>
+                            <td>#@booking.ClientId</td>
+                            <td>#@booking.StudioSpaceId</td>
+                            <td class="text-end">€@booking.TotalPrice.ToString("0.00")</td>
                         </tr>
                     }
                 }

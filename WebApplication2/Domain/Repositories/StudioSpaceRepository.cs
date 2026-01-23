@@ -7,6 +7,11 @@ public class StudioSpaceRepository
 {
     private readonly List<StudioSpace> _studioSpaces = new();
 
+    public int Count()
+    {
+        return _studioSpaces.Count;
+    }
+
     public void Add(StudioSpace entity)
     {
         _studioSpaces.Add(entity);
