@@ -9,19 +9,19 @@ C#-s kirjutatud ConnectX mäng, mis toetab nii konsoolipõhist kui ka veebipõhi
 Projekt on loodud õppeprojekti raames ning keskendub mänguloogikale, andmete salvestamisele ja mitmele kasutusviisile.
 
 ## Funktsionaalsus
-- ConnectX mänguloogika (võitjate tuvastamine, käikude valideerimine)
+- ConnectX mänguloogika
 - Konsoolipõhine mängurežiim
 - Veebipõhine mängurežiim
-- Minimaalsed animatsioonid veebivaates
+- Minimaalsed animatsioonid veebivaates ja konsoolis
 - Mängu oleku salvestamine ja laadimine
 
 ## Kasutatud tehnoloogiad
 - **C#**
 - **.NET**
-- **JSON** (mänguoleku salvestamiseks)
-- **Entity Framework (EF)** andmebaasiga töötamiseks
-- **ASP.NET** (veebirakendus)
-- **Git / GitHub** versioonihalduseks
+- **JSON** 
+- **Entity Framework (EF)** 
+- **ASP.NET** 
+- **Git / GitHub**
 
 ## Mänguloogika
 - Mängulaua ja mängijate seisundi haldus
